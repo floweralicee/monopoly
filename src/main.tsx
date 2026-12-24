@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, CircleHelp, Smartphone, DoorOpen, Plus, UsersRound, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CircleHelp, UsersRound, X } from 'lucide-react'
 import { Logo, Scenery } from './Artwork'
 import { Lobby, Seat } from './Lobby'
 import { Play, End } from './Play'
@@ -19,22 +19,23 @@ function Modal({ close, children }: { close: () => void; children: ReactNode }) 
   </dialog>
 }
 
-function Header({ code }: { code?: string }) {
+function Header({ home, code }: { home?: boolean; code?: string }) {
   const [help, setHelp] = useState(false)
   return <header>
-    <a className="brand" href="/" aria-label="Series M home"><img src="/die.svg" alt=""/>Series M</a>
+    {home ? <div className="meta"><UsersRound/>{rules.minPlayers}–{rules.maxPlayers} players <span>· One phone each</span></div> :
+      <a className="brand" href="/" aria-label="Series M home"><img src="/die.svg" alt=""/>Series M</a>}
     {code && <strong className="room-label">{code}</strong>}
-    <button className="help" onClick={() => setHelp(true)}><CircleHelp size={20} strokeWidth={2.6}/>How to play</button>
+    <button className="help" onClick={() => setHelp(true)}><CircleHelp/>How to play</button>
     {help && <Modal close={() => setHelp(false)}>
       <h2>How to play</h2>
       <ol className="steps">
         <li><b>Bring your people.</b> Share the four-letter room code with {rules.minPlayers - 1}–{rules.maxPlayers - 1} friends.</li>
-        <li><b>Write five true stories.</b> Three good moments and two mishaps from your year. Keep names out of it!</li>
+        <li><b>Write five true stories.</b> Three good moments and two mishaps from your year. Leave names out.</li>
         <li><b>Roll around San Francisco.</b> Gold draws a good story, red draws a bad one. Demo Day starts a new lap. Get stuck in a Waymo and you’ll miss your next turn.</li>
         <li><b>Guess who.</b> Read the card aloud. Everyone except the author makes a private guess on their phone.</li>
-        <li><b>Tell the story.</b> The author taps “It’s me” once everyone has guessed. Hear the story, then tap Next. Play until both decks run out. No scores, just stories.</li>
+        <li><b>Tell the story.</b> The author taps “It’s me” once everyone has guessed. Hear the story, then tap Next. Play until both decks run out. There’s no score.</li>
       </ol>
-      <button className="btn primary" onClick={() => setHelp(false)}>Got it!</button>
+      <button className="btn primary" onClick={() => setHelp(false)}>Got it</button>
     </Modal>}
   </header>
 }
@@ -44,15 +45,14 @@ function Home({ start }: { start: () => void }) {
   const [code, setCode] = useState('')
   return <div className="home">
     <Scenery/>
-    <Header/>
+    <Header home/>
     <main className="hero">
       <h1 aria-label="Series M"><Logo/></h1>
       <p>Customize your own monoploy with friends</p>
       <div className="actions">
-        <button className="btn primary" onClick={start}><Plus strokeWidth={3}/>Create game</button>
-        <button className="btn" onClick={() => setJoin(true)}><DoorOpen strokeWidth={2.6}/>Join with code</button>
+        <button className="btn primary" onClick={start}>Create game <ArrowRight/></button>
+        <button className="btn" onClick={() => setJoin(true)}>Join with code</button>
       </div>
-      <div className="meta"><UsersRound/>{rules.minPlayers}–{rules.maxPlayers} players <i/> <Smartphone/>One phone each</div>
     </main>
     {join && <Modal close={() => setJoin(false)}>
       <h2>Join a game</h2>
@@ -71,8 +71,8 @@ function Room({ invite }: { invite: string }) {
   const playing = state && !['lobby', 'done'].includes(state.phase)
   useEffect(() => { window.scrollTo(0, 0) }, [playing, state?.me])
   return <div className={`room ${playing ? 'playing' : ''}`}>
-    {!playing && <Scenery/>}
-    <Header code={state && code}/>
+    {state?.phase === 'done' && <Scenery/>}
+    <Header code={playing ? code : undefined}/>
     {!state || fatal ? <main className="paper narrow stack center">
       <h2>{fatal || 'Finding your table…'}</h2>
       <a className="btn" href="/"><ArrowLeft/>Back home</a>
@@ -90,7 +90,7 @@ function Room({ invite }: { invite: string }) {
 export function App() {
   const [invite, setInvite] = useState(() => new URLSearchParams(location.search).get('room')?.toUpperCase() || null)
   if (invite && !/^[A-Z]{4}$/.test(invite)) {
-    return <main className="paper narrow stack"><h2>That code doesn’t look right.</h2><a className="btn" href="/">Back home</a></main>
+    return <main className="paper narrow stack"><h2>Check your room code</h2><a className="btn" href="/">Back home</a></main>
   }
   return invite === null ? <Home start={() => setInvite('')}/> : <Room invite={invite}/>
 }

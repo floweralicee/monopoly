@@ -76,7 +76,7 @@ function Board({ state: s }: { state: State }) {
       const top = (y * 100 + 34 + (row - (rows - 1) / 2) * (size + 2)) / 6
       return <div key={p.id} title={p.name} aria-label={`${p.name}: ${tiles[pos][0]}`}
         className={`pawn ${p === active ? 'moving' : ''}`} style={{
-          left: `${left}%`, top: `${top}%`, width: `${size / 6}%`,
+          transform: `translate(${left}cqw, ${top}cqw) translate(-50%, -50%)`, width: `${size / 6}%`,
           fontSize: `${size / 10}cqw`, transitionDuration: `${rules.stepMs - 10}ms`,
         }}>{p.token}</div>
     })}
@@ -89,10 +89,10 @@ function Board({ state: s }: { state: State }) {
         <h2>{active.token} {active.id === s.me ? 'Your turn' : `${active.name}’s turn`}</h2>
         <div className="turn-order">
           {s.players.map(p => <div className={p === active ? 'active' : ''} key={p.id}>
-            <span>{p.token} {p.name}</span><small>{p.skip ? '🚕' : `Lap ${p.laps + 1}`}</small>
+            <span>{p.token} {p.name}</span><small>{p.skip ? <CarTaxiFront aria-label="Skipping next turn"/> : `Lap ${p.laps + 1}`}</small>
           </div>)}
         </div>
-        <span className="board-hint">{s.remaining ? `${s.remaining} ${s.remaining === 1 ? 'card' : 'cards'} left` : 'Last card!'}</span>
+        <span className="board-hint">{s.remaining ? `${s.remaining} ${s.remaining === 1 ? 'card' : 'cards'} left` : 'Last card'}</span>
       </>}
     </div>
   </section>
@@ -106,13 +106,13 @@ function Moment({ state: s, send }: Props) {
   const allIn = s.count === s.players.length - 1
   return <>
     <section key={s.phase} className={`moment ${card.deck}`}>
-      <b>{card.deck === 'gold' ? 'Good' : 'Bad'} · {card.deck}</b>
+      <b>{card.deck === 'gold' ? 'Good' : 'Bad'} moment</b>
       <blockquote>“{card.text}”</blockquote>
-      {author && <h2>It was {author.token} {author.name}!</h2>}
+      {author && <h2>{author.token} {author.name}</h2>}
     </section>
     {author ? <>
       <h3>Tell us about it.</h3>
-      <p>{right.length ? `${right.map(p => p.name).join(', ')} guessed right!` : 'Nobody guessed right!'}</p>
+      <p>{right.length ? `${right.map(p => p.name).join(', ')} guessed right` : 'Nobody guessed right'}</p>
       <button className="btn primary" onClick={() => send({ type: 'next', turn: s.turn })}>Next <ArrowRight/></button>
     </> : <>
       {card.yours ? <>
@@ -137,7 +137,7 @@ export function Play({ state: s, send }: Props) {
   useEffect(() => { window.scrollTo(0, 0) }, [s.turn])
   return <main className="play">
     <Board state={s}/>
-    <section className="paper panel stack center" aria-live="polite">
+    <section className="panel stack center" aria-live="polite">
       <div className="location"><MapPin size={18}/>{tiles[s.landed][0]}{s.die > 0 && <span> · Rolled {s.die}</span>}</div>
       {s.note && <b>{s.note}</b>}
       {s.card ? <Moment state={s} send={send}/> : <>
@@ -147,7 +147,7 @@ export function Play({ state: s, send }: Props) {
         {rolling ? <>
           {mine ? <button className="btn primary" onClick={() => send({ type: 'roll', turn: s.turn })}>Roll the die</button> :
             <h2>Waiting for {active.name} to roll</h2>}
-        </> : <h3>{s.phase === 'move' ? `${active.name} rolled a ${s.die}!` : 'Passing the die…'}</h3>}
+        </> : <h3>{s.phase === 'move' ? `${active.name} rolled a ${s.die}` : 'Passing the die…'}</h3>}
       </>}
     </section>
   </main>
@@ -157,7 +157,7 @@ export function End({ state }: { state: State }) {
   return <main className="paper narrow center stack">
     <h2>That’s the game</h2>
     <h3>{state.players.map(p => p.token).join(' ')}</h3>
-    <p>Both decks are empty. Thanks for sharing your year!</p>
+    <p>Both decks are empty. Thanks for sharing your year.</p>
     <a href="/" className="btn primary">Back home</a>
   </main>
 }

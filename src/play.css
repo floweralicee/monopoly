@@ -1,11 +1,10 @@
-.playing { padding-bottom: 20px }
-.playing header { padding-block: 16px }
+.playing { padding-bottom: 16px }
 .play {
   display: grid;
-  width: min(96%, 1240px, max(760px, calc(164svh - 144px)));
-  margin: 1.5vh auto 0;
-  grid-template-columns: minmax(0, 1.52fr) minmax(335px, 1fr);
-  gap: clamp(20px, 3vw, 48px);
+  width: min(94%, 1200px, max(760px, calc(164svh - 144px)));
+  margin: 12px auto 0;
+  grid-template-columns: minmax(0, 1.52fr) minmax(320px, 1fr);
+  gap: clamp(24px, 5vw, 72px);
   align-items: center;
 }
 .board {
@@ -15,136 +14,113 @@
   grid-template-rows: repeat(6, minmax(0, 1fr));
   aspect-ratio: 1;
   width: 100%;
-  border: 4px solid var(--ink);
-  border-radius: 22px;
-  box-shadow: 0 6px var(--ink);
-  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 16px;
   overflow: hidden;
   position: relative;
 }
 .tile {
-  background: var(--color, #fff3d5);
+  background: var(--soft, var(--surface));
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: .65cqw;
-  border: 1.5px solid var(--ink);
-  font-size: 2.15cqw;
-  line-height: 1.04;
-  font-weight: 950;
-  padding: .45cqw;
+  gap: .8cqw;
+  border: .5px solid var(--edge);
+  font-size: 2.35cqw;
+  line-height: 1.06;
+  padding: .4cqw .6cqw;
 }
 .tile.occupied { justify-content: flex-end; padding-bottom: .8cqw }
-.tile svg { width: 4.4cqw; height: 4.4cqw; stroke-width: 2.4 }
-.tile:is(:focus-visible, :hover, .current) { box-shadow: inset 0 0 0 .7cqw white }
-.tile.waymo { background: #b5e0fc }
-.tile.go { background: #b5e9b4 }
+.tile svg.lucide { width: 4.4cqw; height: 4.4cqw }
+.tile:is(:hover, .current) { background: var(--color, #e4e9ef) }
+.tile:is(:focus-visible, .current) { box-shadow: inset 0 0 0 .5cqw var(--ink) }
 .pawn {
   position: absolute;
+  top: 0;
+  left: 0;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: max(1px, .38cqw) solid;
   display: grid;
   place-items: center;
   line-height: 1;
-  background: var(--paper);
+  background: var(--surface);
   pointer-events: none;
-  box-shadow: 0 .4cqw var(--ink);
-  transform: translate(-50%, -50%);
-  transition: left linear, top linear;
+  transition: transform var(--ease);
 }
-.pawn.moving { z-index: 1; background: var(--gold); outline: .4cqw solid white }
+.pawn.moving { z-index: 1; outline: .4cqw solid }
 .board-middle {
   grid-area: 2 / 2 / 6 / 6;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(#a7def9, #fff5d6 82%);
-  border: 1.5px solid;
+  background: var(--surface);
+  border: 1px solid var(--edge);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  gap: 2cqw;
+  gap: 1.6cqw;
   text-align: center;
   overflow-wrap: anywhere;
-  padding: 2.5cqw 2.5cqw 14cqw;
+  padding: 2cqw 3cqw 12cqw;
 }
-.playing .board-middle .scenery { position: absolute }
-.board-middle .bay { height: 34% }
-.board-middle .one { top: 12%; width: 27%; left: -7% }
-.board-middle .three { top: 7%; width: 26%; right: -8% }
-.board-middle :is(.two, .four, .birds) { display: none }
-.board-middle.crowded { gap: 1.1cqw; padding-bottom: 8cqw }
-.crowded .bay { height: 20% }
-.turn-label {
-  font-size: 2.5cqw;
-  border-radius: 100px;
-  border: .35cqw solid;
-  padding: .7cqw 2.4cqw;
-  background: var(--gold);
-  text-transform: uppercase;
-  letter-spacing: .06em;
-}
-.board-middle h2 { font-size: 4.7cqw; max-width: 100% }
-.turn-order { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1cqw }
+.board-middle .bay { height: 28% }
+.board-middle .birds { display: none }
+.board-middle.crowded { gap: .8cqw; padding-bottom: 8cqw }
+.crowded .bay { height: 18% }
+.board-middle h2 { font-size: 4.8cqw; max-width: 100% }
+.turn-order { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4cqw 2cqw }
 .turn-order > div {
   text-align: left;
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto; gap: 3px;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 4px;
   align-items: center;
-  border: .3cqw solid;
-  border-radius: 1.7cqw;
-  padding: .7cqw 1.4cqw;
-  line-height: 1.1;
-  font-size: 2.65cqw;
-  font-weight: 900;
-  background: white;
+  border-radius: 1cqw;
+  padding: .8cqw 1cqw;
+  line-height: 1.2;
+  font-size: 2.85cqw;
 }
-.turn-order .active { background: #ffe798 }
+.turn-order .active { background: #202d480c; font-weight: 600 }
 .turn-order span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
-
-.turn-order small, .board-hint { font-size: 2.3cqw; color: #50576b }
-.tile-info { display: grid; gap: 1.5cqw; justify-items: center; font-size: 3.3cqw; padding: 3cqw }
-.panel { padding: clamp(18px, 2vw, 30px); gap: 15px }
-.location { font-weight: 900; font-size: .95rem; display: flex; align-items: center; justify-content: center; gap: 4px }
-.die { margin: 8px auto; height: 96px }
+.turn-order small, .board-hint, .turn-label { font-size: 2.5cqw; color: var(--secondary) }
+.turn-order svg.lucide { display: block; width: 3cqw; height: 3cqw }
+.tile-info { display: grid; gap: 1.6cqw; justify-items: center; font-size: 3.4cqw; padding: 3cqw }
+.panel { overflow-wrap: anywhere }
+.location { display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--secondary); font-size: .9375rem }
+.die { margin: 12px auto; height: 88px }
 .die img, .die svg { height: 100%; transform: rotate(9deg) }
-.die.spin { animation: spin .45s both }
-@keyframes spin { from { transform: rotate(-190deg) scale(.55) } }
+.die.spin { animation: spin .45s var(--ease) }
+@keyframes spin { from { transform: rotate(-160deg) scale(.65) } }
 .moment {
-  animation: flip .38s both;
+  animation: flip .36s var(--ease);
   background: var(--color);
-  padding: 18px;
-  border: 2.5px solid;
-  border-radius: 18px;
-  box-shadow: 0 3px var(--ink);
+  padding: 24px;
+  border-radius: 16px;
 }
 @keyframes flip {
-  from { transform: perspective(650px) rotateX(-65deg) translateY(14px); opacity: .1 }
+  from { transform: perspective(650px) rotateX(-50deg) translateY(8px); opacity: .1 }
   to { transform: perspective(650px) rotateX(0) }
 }
-.moment > b { text-transform: uppercase; font-size: .8rem; letter-spacing: .08em; font-weight: 950 }
-blockquote { white-space: pre-wrap; margin: 16px 0; font: 400 clamp(23px, 2.3vw, 33px)/1.12 'Caveat Brush', cursive }
-.moment h2 { font-size: 1.6rem }
-.options { grid-template-columns: 1fr 1fr }
-.options button { font-size: 1rem; font-weight: 900; box-shadow: 0 2px var(--ink) }
+.moment > b { font-size: .875rem }
+blockquote { white-space: pre-wrap; margin: 16px 0; font: 400 clamp(24px, 2.4vw, 34px)/1.16 'Caveat Brush', cursive; text-wrap: balance }
+.moment h2 { font-size: 1.25rem }
+.options { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.options button { background: var(--surface); padding: 8px }
 @media (max-width: 850px) and (orientation: portrait), (max-width: 720px) {
-  .play { grid-template-columns: 1fr; width: min(96%, 530px); gap: 16px; margin-top: 0 }
-  .playing header { padding: 7px 12px 9px }
-  .playing .help { min-height: 36px }
-  .board { border-radius: 16px; border-width: 3px; box-shadow: 0 4px var(--ink); max-width: 49svh; justify-self: center }
-  .tile { border-width: 1px }
-  .tile svg { width: 4.9cqw; height: 4.9cqw }
-  .paper.panel { padding: 13px; gap: 10px }
-  .moment { padding: 10px 12px }
-  .moment blockquote { margin: 10px 0; font-size: 22px }
-  .die { height: 56px; margin-block: 4px }
-  .panel h2 { font-size: 1.5rem }
-  .panel .btn { margin-bottom: 6px }
-  .location { font-size: .88rem }
-  .turn-order > div { font-size: 3cqw }
-  .turn-order small, .board-hint { font-size: 2.6cqw }
-  .tile span { font-size: 2.35cqw }
+  .play { grid-template-columns: minmax(0, 1fr); width: min(95%, 520px); gap: 16px; margin-top: 0 }
+  .playing header { padding-block: 4px }
+  .board { border-radius: 12px; max-width: 49svh; justify-self: center }
+  .tile svg.lucide { width: 5cqw; height: 5cqw }
+  .panel { padding-inline: 8px; gap: 12px }
+  .moment { padding: 12px 16px }
+  .moment blockquote { margin: 8px 0; font-size: 23px }
+  .die { height: 64px; margin-block: 8px }
+  .panel h2 { font-size: 1.25rem }
+  .location { font-size: .875rem }
+  .turn-order > div { font-size: 3.2cqw }
+  .turn-order small, .board-hint, .turn-label { font-size: 2.8cqw }
+  .tile span { font-size: 2.7cqw }
+  .tile.red span { font-size: 2.55cqw }
 }
