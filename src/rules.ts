@@ -1,5 +1,5 @@
 export const rules = {
-  minPlayers: 3, maxPlayers: 8, nameLength: 18, cardLength: 140, die: 6,
+  minPlayers: 2, maxPlayers: 8, nameLength: 18, cardLength: 140, die: 6,
   stepMs: 180, dieMs: 450, resultMs: 3200, lifetime: 24 * 60 * 60 * 1000,
 }
 

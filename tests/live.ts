@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { randomBytes } from 'node:crypto'
-import PartySocket from 'partysocket'
+import ReconnectingWebSocket from 'partysocket/ws'
 import type { View } from '../party/game'
 import { tokens, type Action } from '../src/rules'
 
 const room = Array.from(randomBytes(4), n => String.fromCharCode(65 + n % 26)).join('')
 const host = process.env.TEST_HOST || 'localhost:5173'
-const clients: PartySocket[] = []
+const endpoint = process.env.GAME_URL
+  ? `wss://${new URL(process.env.GAME_URL).host}/api/ws?room=${room}`
+  : `ws://${host}/parties/main/${room}`
+const clients: ReconnectingWebSocket[] = []
 function seat(create: boolean, key = randomBytes(16).toString('hex')) {
-  const ws = new PartySocket({ host, room, protocol: 'ws' })
+  const ws = new ReconnectingWebSocket(endpoint)
   clients.push(ws)
   let latest: View | undefined
   ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', create, key }))

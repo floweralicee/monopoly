@@ -103,7 +103,9 @@ function Moment({ state: s, send }: Props) {
   const author = s.players.find(p => p.id === card.author)
   const choice = s.players.find(p => p.id === s.guess)
   const right = s.players.filter(p => s.guesses?.[p.id] === card.author && author)
-  const allIn = s.count === s.players.length - 1
+  const needed = s.players.length - 1
+  const allIn = s.count === needed
+  const progress = needed === 1 ? (allIn ? 'Guess is in' : 'Waiting for a guess…') : `${s.count} of ${needed} guesses in`
   return <>
     <section key={s.phase} className={`moment ${card.deck}`}>
       <b>{card.deck === 'gold' ? 'Good' : 'Bad'} moment</b>
@@ -125,7 +127,7 @@ function Moment({ state: s, send }: Props) {
             {p.token} {p.name}
           </button>)}</div>
       </>}
-      <small>{allIn && !card.yours ? 'Waiting for the author to reveal…' : `${s.count} of ${s.players.length - 1} guesses in`}</small>
+      <small>{allIn && !card.yours ? 'Waiting for the author to reveal…' : progress}</small>
     </>}
   </>
 }

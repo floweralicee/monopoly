@@ -1,0 +1,7 @@
+.partykit/
+.wrangler/
+.env*
+dist/
+node_modules/
+*.log
+.DS_Store

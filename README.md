@@ -2,7 +2,7 @@
 
 *Customize your own monoploy with friends*
 
-A party game for 3–8 friends in the same room. Write three good moments and two mishaps from your year. Roll around San Francisco, guess who wrote each card, then hear the real story.
+A party game for 2–8 friends in the same room. Write three good moments and two mishaps from your year. Roll around San Francisco, guess who wrote each card, then hear the real story.
 
 ## Play locally
 
@@ -16,18 +16,24 @@ Use Node 24. Run `npm ci`, then `npm run dev`. Open the **Network** URL printed 
 
 ## Publish
 
-Run `npx partykit login` and complete sign-in, then run `npm run deploy`. The deploy script builds the React client and publishes it alongside the room server. Use the resulting PartyKit URL for both hosting and joining.
+The live game is at [series-m.vercel.app](https://series-m.vercel.app). Use this same URL for every player.
+
+Sign in with `vercel login`. On a new checkout run `vercel link --project series-m --scope floweralicees-projects --yes`. Run `npm run deploy` to publish the client and WebSocket function together. The production project needs a **private** Vercel Blob store connected with OIDC. The linked project already has one. Development uses local storage through PartyKit and never reads the production store.
 
 ## Rules and storage
 
 - [src/rules.ts](src/rules.ts) contains the board, prompts, tokens and limits.
 - [party/game.ts](party/game.ts) validates actions and builds each player's view. The roller never draws their own card. If the requested color has no eligible card, the other color is used. If only the roller's stories remain, the die passes to the next player.
-- [party/server.ts](party/server.ts) persists each room, resolves movement and skipped turns, and schedules expiry 24 hours after creation. The server runs independently of the host. Rolls, guesses and reveals are manual, so anyone whose input is needed must reconnect to continue.
+- [api/ws.ts](api/ws.ts) handles production WebSockets. Each instance watches its active rooms and uses conditional writes to avoid losing simultaneous actions. Rooms stop accepting players and actions 24 hours after creation. Blob storage cleans up expired data separately, at the UTC midnight following a day since the last write.
+- [party/server.ts](party/server.ts) provides the local development equivalent. The server runs independently of the host. Rolls, guesses and reveals are manual, so anyone whose input is needed must reconnect to continue.
 - Reopen the same link in the original browser to recover your seat and submitted cards. The seat key is in local storage. Clearing site data or closing a private session loses access to that seat.
 - Anyone with the code can join an open lobby. Only share it with friends. The host sees submitted card text for review. During guessing the server sends each player only the current card, whether it is theirs, their own choice and the guess count. Author identity and group guesses are sent at reveal.
 
 ## Verify
 
-- `npm test` covers every tile, moderation, hidden information, turn permissions, deck fallback, and full games with 3, 4 and 8 players.
+Run `npm run test:vercel` with [uv](https://docs.astral.sh/uv/) and Google Chrome installed. The test uses two isolated mobile-sized browser contexts, creates a fresh production room with ten synthetic stories, checks readiness, private guessing, a mid-game reload, reveal and advancement, and requires both players to finish. The room expires automatically. Set `GAME_URL` to override the site under test.
+
+- `npm run test:vercel:group` connects four sockets to production and checks simultaneous submissions, a host reconnect, private guessing, reveal and the next turn.
+- `npm test` covers every tile, moderation, hidden information, turn permissions, deck fallback, and full games with 2, 3, 4 and 8 players.
 - `npm run test:live` exercises onboarding, seat recovery and four live sockets. Run it while `npm run dev` is running. Set `TEST_HOST` if using a different address from `localhost:5173`.
 - `npm run build` type-checks the project and builds the production client.

@@ -1,4 +1,4 @@
-import { describe, prompts, rules, tiles, tokens, type Action, type Deck } from '../src/rules'
+import { describe, prompts, rules, tiles, tokens, type Action, type Deck } from '../src/rules.js'
 
 type Phase = 'lobby' | 'roll' | 'move' | 'guess' | 'reveal' | 'result' | 'done'
 type Player = {

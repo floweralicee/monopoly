@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import PartySocket from 'partysocket'
+import ReconnectingWebSocket from 'partysocket/ws'
 import type { View } from '../party/game'
 import type { Action, Hello } from './rules'
 
@@ -27,7 +27,7 @@ export function useRoom(invite: string) {
   const [error, setError] = useState('')
   const [fatal, setFatal] = useState('')
   const [online, setOnline] = useState(false)
-  const socket = useRef<PartySocket | null>(null)
+  const socket = useRef<ReconnectingWebSocket | null>(null)
 
   useEffect(() => {
     let key: string
@@ -37,7 +37,9 @@ export function useRoom(invite: string) {
       return
     }
     let create = !invite
-    const ws = new PartySocket({ host: location.host, room: code, protocol: location.protocol === 'https:' ? 'wss' : 'ws' })
+    const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
+    const path = import.meta.env?.PROD ? `/api/ws?room=${code}` : `/parties/main/${code}`
+    const ws = new ReconnectingWebSocket(`${protocol}://${location.host}${path}`)
     socket.current = ws
     ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', key, create } satisfies Hello))
     ws.onclose = () => setOnline(false)

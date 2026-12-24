@@ -8,16 +8,20 @@
     "build": "tsc --noEmit && vite build",
     "test": "tsx --test tests/*.test.ts",
     "test:live": "tsx --test --test-force-exit tests/live.ts tests/ui.tsx",
-    "deploy": "npm run build && partykit deploy --serve dist"
+    "deploy": "vercel deploy --prod",
+    "test:vercel": "uv run --script tests/vercel.py",
+    "test:vercel:group": "GAME_URL=https://series-m.vercel.app tsx --test --test-force-exit tests/live.ts"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
     "@fontsource/caveat-brush": "^5.3.1",
     "@fontsource/lilita-one": "^5.3.1",
+    "@vercel/blob": "^3.0.1",
     "lucide-react": "^1.93.0",
     "partysocket": "^1.3.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
@@ -26,6 +30,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
     "jsdom": "^29.1.1",

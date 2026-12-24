@@ -49,7 +49,9 @@ test('players, submissions, host moderation and readiness are enforced server-si
   assert.throws(() => act(g, host, begin, 4), GameError)
   act(g, host, { type: 'remove', id: guest.id }, 4)
   assert.equal(g.cards.length, 10)
-  assert.throws(() => act(g, host, begin, 4), GameError)
+  assert.throws(() => act(lobby(1), host, begin, 4), GameError)
+  act(g, host, begin, 4)
+  assert.equal(g.phase, 'roll')
   assert.throws(() => act(lobby(8), 'extra', { type: 'join', token: tokens[9], name: 'Ninth' }, 1), GameError)
 })
 
@@ -151,7 +153,7 @@ test('fall back across colors and pass when only the roller’s cards remain', (
   assert.equal(last.card?.deck, 'red')
 })
 
-for (const size of [3, 4, 8]) {
+for (const size of [2, 3, 4, 8]) {
   test(`${size} players tell every story exactly once`, () => {
     const g = start(size)
     const seen = new Set<string>()
