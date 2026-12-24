@@ -4,7 +4,7 @@ import { act, create, GameError, tick, view } from '../party/game'
 import { rules, tiles, tokens } from '../src/rules'
 
 const host = 'private-seat-0'
-const cards = { Magical: ['a'], Embarrassing: ['b'], Normal: ['c'] }
+const cards = ['a', 'b', 'c', 'd', 'e']
 
 function lobby(size = 3) {
   const game = create(host, 0)
@@ -16,9 +16,9 @@ function lobby(size = 3) {
   return game
 }
 
-function start(size = 3, laps = 2) {
+function start(size = 3) {
   const game = lobby(size)
-  act(game, host, { type: 'start', laps }, 3)
+  act(game, host, { type: 'start' }, 3)
   return game
 }
 
@@ -27,6 +27,7 @@ function land(game: ReturnType<typeof start>, target: number, from = target - 1)
   player.position = (from + tiles.length) % tiles.length
   game.landed = target
   game.phase = 'move'
+  game.deadline = 100
   tick(game, game.deadline)
   return player
 }
@@ -34,19 +35,20 @@ function land(game: ReturnType<typeof start>, target: number, from = target - 1)
 test('players, submissions, host moderation and readiness are enforced server-side', () => {
   const g = lobby()
   const guest = g.players[1]
-  const begin = { type: 'start', laps: 2 } as const
+  const begin = { type: 'start' } as const
   assert.throws(() => act(g, guest.key, begin, 3), GameError)
-  assert.throws(() => act(g, host, { ...begin, laps: 1 }, 3), GameError)
-  for (const Normal of [[], ['   '], ['x'.repeat(141)], ['1','2','3','4']]) {
-    assert.throws(() => act(g, guest.key, { type: 'submit', cards: { ...cards, Normal } }, 3), GameError)
+  for (const invalid of [[], cards.slice(1), [...cards, 'extra'], [...cards.slice(1), '   '], [...cards.slice(1), 'x'.repeat(141)]]) {
+    assert.throws(() => act(g, guest.key, { type: 'submit', cards: invalid }, 3), GameError)
   }
+  assert.equal(g.cards.length, 15)
+  assert.equal(g.cards.filter(c => c.deck === 'gold').length, 9)
   const id = g.cards.find(c => c.author === guest.id)!.id
   assert.throws(() => act(g, guest.key, { type: 'delete', id }, 3), GameError)
   act(g, host, { type: 'delete', id }, 3)
   assert.equal(view(g, guest.key, 3).players[1].ready, false)
   assert.throws(() => act(g, host, begin, 4), GameError)
   act(g, host, { type: 'remove', id: guest.id }, 4)
-  assert.equal(g.cards.length, 6)
+  assert.equal(g.cards.length, 10)
   assert.throws(() => act(g, host, begin, 4), GameError)
   assert.throws(() => act(lobby(8), 'extra', { type: 'join', token: tokens[9], name: 'Ninth' }, 1), GameError)
 })
@@ -69,102 +71,118 @@ test('no seat keys, deck, votes or author ID go out during a guess, including to
     assert.equal(state.mine.length + state.moderation.length, 0)
     assert(!JSON.stringify(state).includes('private-seat'))
   }
+  const reveal = { type: 'reveal', turn: g.turn } as const
+  assert.throws(() => act(g, author.key, reveal, 11), GameError)
   act(g, other.key, { ...guess, id: roller.id }, 12)
+  assert.equal(g.phase, 'guess')
+  assert.throws(() => act(g, other.key, reveal, 13), GameError)
+  act(g, author.key, reveal, 14)
   assert.equal(g.phase, 'reveal')
-  assert.equal(view(g, host, 12).card?.author, author.id)
-  assert.equal(roller.points, 600)
-  assert.equal(roller.correct, 1)
-  assert.equal(author.points, 550)
-  assert.equal(author.fooled, 1)
-  assert.equal(other.points, 500)
-  const reaction = { type: 'react', turn: g.turn, emoji: '💀' } as const
-  act(g, other.key, reaction, 13)
-  assert.throws(() => act(g, other.key, reaction, 14), GameError)
-  g.players.forEach(p => p.laps = g.laps)
-  tick(g, g.deadline)
-  const recap = view(g, host, g.ended).recap!
-  assert.equal(recap.played, 1)
-  assert.equal(recap.most?.author, author.id)
-  assert.equal(recap.shame?.shame, 1)
+  const shown = view(g, host, 15)
+  assert.equal(shown.card?.author, author.id)
+  assert.deepEqual(shown.guesses, { [roller.id]: author.id, [other.id]: roller.id })
+  tick(g, 50000)
+  assert.equal(g.phase, 'reveal')
+  const next = { type: 'next', turn: g.turn } as const
+  act(g, other.key, next, 50001)
+  assert.equal(g.turn, 2)
+  assert.throws(() => act(g, roller.key, next, 50002), GameError)
 })
 
-test('only the active player can roll; timeouts neither stall nor count as wrong guesses', () => {
+test('only the active player can roll and a room expires after 24 hours', () => {
   const g = start()
   const roll = { type: 'roll', turn: g.turn } as const
   assert.throws(() => act(g, g.players[1].key, roll, 5), GameError)
-  tick(g, g.deadline)
+  assert.equal(g.expires, rules.lifetime)
+  assert.throws(() => act(g, g.players[0].key, roll, g.expires), GameError)
+  act(g, g.players[0].key, roll, 5)
   assert.equal(g.phase, 'move')
   assert.throws(() => act(g, g.players[0].key, roll, 6), GameError)
-  land(g, 14)
-  tick(g, g.deadline)
-  assert.equal(g.phase, 'reveal')
-  assert(g.players.every(p => p.points === rules.initial))
-  tick(g, g.deadline)
-  assert.equal(g.active, 1)
-  assert.throws(() => act(g, g.players[1].key, roll, g.deadline - 1), GameError)
+  tick(g, g.deadline - 1)
+  assert.equal(g.phase, 'move')
 })
 
-test('all 24 spaces resolve with the correct draw or non-card outcome', () => {
-  const expected = ['-', 'E', 'E', '*', '-', 'N', 'E', 'E', 'M', 'N', 'N', 'N',
-    '-', 'N', 'M', '*', '-', 'N', '-', 'M', 'M', 'N', 'N', 'N']
-  expected.forEach((deck, i) => {
+test('every space resolves its deck or special effect and crossing Demo Day records a lap', () => {
+  const expected = '-grgr-grgggrgrggrggr'
+  assert.equal(tiles.length, expected.length)
+  Array.from(expected).forEach((deck, i) => {
     const g = start()
     const p = land(g, i)
-    if (deck === '*') assert(g.card)
-    else assert.equal(g.card?.deck[0] ?? '-', deck, tiles[i][0])
-    assert.equal(p.position, ({ 5: 11, 11: 17, 17: 23, 18: 6, 23: 5 } as Record<number, number>)[i] ?? i)
-    assert.equal(p.laps, i === 0 || i === 23 ? 1 : 0)
-    assert.equal(p.points, 500 + (({ 0: 200, 4: -100, 10: -50, 12: 50, 16: -50, 22: -50, 23: 200 } as Record<number, number>)[i] ?? 0))
+    assert.equal(g.card?.deck[0] ?? '-', deck, tiles[i][0])
+    assert.equal(p.position, i)
+    assert.equal(p.laps, i === 0 ? 1 : 0)
+    assert.equal(p.skip, i === 5)
   })
-  const g = start()
-  assert.equal(land(g, 2, 22).points, 700)
-  g.players[0].points = 1300
-  assert.equal(land(g, 16).points, 1170)
-  g.players[0].points = 20
-  assert.equal(land(g, 4).points, 0)
+  assert.equal(land(start(), 2, 18).laps, 1)
 })
 
-test('Waymo skips exactly one turn and never credits a lap for moving back', () => {
+test('Waymo skips exactly the next turn', () => {
   const g = start()
-  const stuck = land(g, 18)
-  assert.equal(stuck.position, 6)
+  const stuck = land(g, 5)
   assert(stuck.skip)
   tick(g, g.deadline)
-  for (let i = 1; i < 3; i++) {
-    land(g, 12)
+  for (let i = 0; i < 2; i++) {
+    for (let player = 1; player < 3; player++) {
+      assert.equal(g.active, player)
+      land(g, 0)
+      tick(g, g.deadline)
+    }
+    assert.equal(g.active, 0)
+    assert.equal(g.phase, i === 0 ? 'result' : 'roll')
+    assert(!stuck.skip)
     tick(g, g.deadline)
   }
-  assert.equal(g.phase, 'result')
-  assert.equal(g.active, 0)
-  assert(!stuck.skip)
-  assert.equal(stuck.laps, 0)
-  tick(g, g.deadline)
-  assert.equal(g.active, 1)
 })
 
-test('decks cycle through eligible cards before repeating', () => {
+test('fall back across colors and pass when only the roller’s cards remain', () => {
   const g = start()
-  const draws = Array.from({ length: 6 }, () => {
-    const p = land(g, 1)
-    assert.notEqual(g.card!.author, p.id)
-    return g.card!.id
-  })
-  assert.equal(new Set(draws).size, 2)
-  for (const n of [0, 2, 4]) assert.notEqual(draws[n], draws[n + 1])
+  const roller = g.players[0]
+  g.cards = g.cards.filter(c => c.deck === 'red' || c.author === roller.id)
+  land(g, 1)
+  assert.equal(g.card?.deck, 'red')
+  assert.notEqual(g.card?.author, roller.id)
+  const last = start()
+  last.cards = last.cards.filter(c => c.author === last.players[0].id && c.deck === 'red')
+  land(last, 1)
+  assert.equal(last.phase, 'result')
+  assert.equal(last.cards.length, 2)
+  tick(last, last.deadline)
+  land(last, 1)
+  assert.equal(last.card?.deck, 'red')
 })
 
-for (const [size, laps] of [[3,2], [4,3], [8,4]]) {
-  test(`${size} players finish ${laps} laps on server deadlines alone`, () => {
-    const g = start(size, laps)
-    for (let i = 0; i < 10000 && g.phase !== 'done'; i++) {
-      assert(g.deadline > 0)
-      if (g.phase === 'roll') assert(g.players[g.active].laps < laps)
-      if (g.phase === 'guess') assert.notEqual(g.players[g.active].id, g.card!.author)
-      tick(g, g.deadline)
-      assert(g.players.every(p => p.points >= 0))
+for (const size of [3, 4, 8]) {
+  test(`${size} players tell every story exactly once`, () => {
+    const g = start(size)
+    const seen = new Set<string>()
+    for (let i = 0; i < 500 && g.phase !== 'done'; i++) {
+      const turn = g.turn
+      const active = g.players[g.active]
+      switch (g.phase) {
+        case 'roll':
+          act(g, active.key, { type: 'roll', turn }, i)
+          break
+        case 'move': case 'result':
+          tick(g, g.deadline)
+          break
+        case 'guess': {
+          const card = g.card!
+          assert(!seen.has(card.id))
+          seen.add(card.id)
+          assert.notEqual(active.id, card.author)
+          for (const p of g.players) {
+            if (p.id !== card.author) act(g, p.key, { type: 'guess', turn, id: card.author }, i)
+          }
+          act(g, g.players.find(p => p.id === card.author)!.key, { type: 'reveal', turn }, i)
+          break
+        }
+        case 'reveal':
+          act(g, host, { type: 'next', turn }, i)
+          break
+      }
     }
     assert.equal(g.phase, 'done')
-    assert(g.players.every(p => p.laps === laps))
-    assert(view(g, host, g.ended).recap!.duration > 0)
+    assert.equal(seen.size, size * cards.length)
+    assert.equal(g.cards.length, 0)
   })
 }

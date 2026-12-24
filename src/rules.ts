@@ -1,57 +1,42 @@
 export const rules = {
-  minPlayers: 3, maxPlayers: 8, nameLength: 18, maxCards: 3, cardLength: 140,
-  lapOptions: [2, 3, 4], defaultLaps: 3, die: 6,
-  initial: 500, correct: 100, fooled: 50, go: 200, coffee: 50,
-  rent: 100, bill: 50, tax: 0.1, minTax: 50,
-  rollMs: 15000, guessMs: 20000, revealMs: 5500, resultMs: 3000,
-  stepMs: 165, dieMs: 450, lifetime: 24 * 60 * 60 * 1000,
+  minPlayers: 3, maxPlayers: 8, nameLength: 18, cardLength: 140, die: 6,
+  stepMs: 180, dieMs: 450, resultMs: 3200, lifetime: 24 * 60 * 60 * 1000,
 }
 
 export const tokens = ['🍒','🐻','🥑','👻','🌁','🌮','🐸','🦀','🛸','🦦','🥐','🛼']
-export const reactions = ['😂', '😭', '🔥', '💀']
-export const decks = ['Magical', 'Embarrassing', 'Normal'] as const
-export type Deck = typeof decks[number]
-export type Draft = Record<Deck, string[]>
-export const prompts: Record<Deck, [string, string]> = {
-  Magical: ['Something magical or happy that happened to you this year', 'Got the job. Called my mom from the 38R.'],
-  Embarrassing: ["Something embarrassing or bad. The kind you'd only tell friends.", 'Said “you too” when the Waymo told me to enjoy my day.'],
-  Normal: ['Something normal, a small everyday thing from your year', 'Ate cereal for dinner four nights in a row.'],
-}
+export const prompts = [
+  ['gold', 'The best thing that happened to you this year', 'Got the job. Called my mom from the 38R.'],
+  ['gold', 'Something that made you laugh until it hurt', 'My roommate tried to teach our cat to high-five.'],
+  ['gold', "Something you did this year that you're quietly proud of", 'Biked all the way up my hill without walking.'],
+  ['red', 'Your most embarrassing moment of the year', "Waved back at someone who wasn't waving at me."],
+  ['red', 'Something that went wrong that you can only laugh about now', 'Booked a flight to Portland. Wrong Portland.'],
+] as const
+export type Deck = typeof prompts[number][0]
 
 export const tiles = [
-  ['Demo Day', 'go'], ['The Tenderloin', 'Embarrassing'], ['SoMa', 'Embarrassing'],
-  ['Founder Chance', 'chance'], ['Rent Is Due', 'rent'], ['BART', 'transit'],
-  ['Stuck in a Waymo', 'visit'], ['The Mission', 'Embarrassing'], ['Hayes Valley', 'Magical'],
-  ['Office Hours', 'Normal'], ['PG&E Bill', 'bill'], ['Caltrain', 'transit'],
-  ['Free Coffee', 'coffee'], ['The Marina', 'Normal'], ['Pacific Heights', 'Magical'],
-  ['Founder Chance', 'chance'], ['Burn Rate', 'tax'], ['Muni', 'transit'],
-  ['Pivot to the Waymo', 'pivot'], ['The Presidio', 'Magical'], ['Golden Gate Park', 'Magical'],
-  ['Office Hours', 'Normal'], ['Internet Bill', 'bill'], ['Cable Car', 'transit'],
+  ['Demo Day', 'go'], ['Hayes Valley', 'gold'], ['The Tenderloin', 'red'],
+  ['North Beach', 'gold'], ['SoMa', 'red'], ['Stuck in a Waymo', 'waymo'],
+  ['Pacific Heights', 'gold'], ['The Mission', 'red'], ['The Castro', 'gold'],
+  ['Haight-Ashbury', 'gold'], ['Noe Valley', 'gold'], ['Dogpatch', 'red'],
+  ['Chinatown', 'gold'], ['The Marina', 'red'], ['Nob Hill', 'gold'],
+  ['The Presidio', 'gold'], ['The Sunset', 'red'], ['Golden Gate Park', 'gold'],
+  ['Bernal Heights', 'gold'], ['The Richmond', 'red'],
 ] as const
-export type Tile = typeof tiles[number][1]
 
-export function describe(type: Tile) {
+export function describe(type: typeof tiles[number][1]) {
   switch (type) {
-    case 'go': return `+${rules.go} each time you pass or land here`
-    case 'rent': return `Pay ${rules.rent} points`
-    case 'coffee': return `+${rules.coffee} points`
-    case 'bill': return `Pay ${rules.bill} points, then draw Normal`
-    case 'tax': return `Pay ${rules.tax * 100}% (at least ${rules.minTax})`
-    case 'transit': return 'Ride to the next stop, then draw Normal'
-    case 'pivot': return 'Go to Stuck in a Waymo and skip a turn'
-    case 'visit': return 'Just visiting! Draw Embarrassing'
-    case 'chance': return 'Draw from a random deck'
-    default: return `Draw ${type}`
+    case 'go': return 'A new lap begins. No card here.'
+    case 'waymo': return 'Your car won’t let you out. Skip your next turn.'
+    default: return `Draw a ${type} card.`
   }
 }
 
 export type Action =
   | { type: 'join'; name: string; token: string }
-  | { type: 'submit'; cards: Draft }
+  | { type: 'submit'; cards: string[] }
   | { type: 'remove' | 'delete'; id: string }
-  | { type: 'start'; laps: number }
-  | { type: 'roll'; turn: number }
+  | { type: 'start' }
+  | { type: 'roll' | 'reveal' | 'next'; turn: number }
   | { type: 'guess'; turn: number; id: string }
-  | { type: 'react'; turn: number; emoji: string }
 
 export type Hello = { type: 'hello'; key: string; create: boolean }

@@ -2,7 +2,7 @@
 .playing header { padding-block: 16px }
 .play {
   display: grid;
-  width: min(96%, 1240px, calc(100svh + 380px));
+  width: min(96%, 1240px, max(760px, calc(164svh - 144px)));
   margin: 1.5vh auto 0;
   grid-template-columns: minmax(0, 1.52fr) minmax(335px, 1fr);
   gap: clamp(20px, 3vw, 48px);
@@ -11,8 +11,8 @@
 .board {
   container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
   aspect-ratio: 1;
   width: 100%;
   border: 4px solid var(--ink);
@@ -30,16 +30,16 @@
   justify-content: center;
   gap: .65cqw;
   border: 1.5px solid var(--ink);
-  font-size: 1.95cqw;
+  font-size: 2.15cqw;
   line-height: 1.04;
   font-weight: 950;
   padding: .45cqw;
 }
+.tile.occupied { justify-content: flex-end; padding-bottom: .8cqw }
 .tile svg { width: 4.4cqw; height: 4.4cqw; stroke-width: 2.4 }
 .tile:is(:focus-visible, :hover, .current) { box-shadow: inset 0 0 0 .7cqw white }
-.tile.transit { background: #b5e0fc }
-.tile.chance { background: #e9ceff }
-.tile:is(.go, .coffee) { background: #b5e9b4 }
+.tile.waymo { background: #b5e0fc }
+.tile.go { background: #b5e9b4 }
 .pawn {
   position: absolute;
   aspect-ratio: 1;
@@ -56,8 +56,11 @@
 }
 .pawn.moving { z-index: 1; background: var(--gold); outline: .4cqw solid white }
 .board-middle {
-  grid-area: 2 / 2 / 7 / 7;
-  background: #fffae9;
+  grid-area: 2 / 2 / 6 / 6;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(#a7def9, #fff5d6 82%);
   border: 1.5px solid;
   display: flex;
   align-items: center;
@@ -66,8 +69,15 @@
   gap: 2cqw;
   text-align: center;
   overflow-wrap: anywhere;
-  padding: 2.5cqw;
+  padding: 2.5cqw 2.5cqw 14cqw;
 }
+.playing .board-middle .scenery { position: absolute }
+.board-middle .bay { height: 34% }
+.board-middle .one { top: 12%; width: 27%; left: -7% }
+.board-middle .three { top: 7%; width: 26%; right: -8% }
+.board-middle :is(.two, .four, .birds) { display: none }
+.board-middle.crowded { gap: 1.1cqw; padding-bottom: 8cqw }
+.crowded .bay { height: 20% }
 .turn-label {
   font-size: 2.5cqw;
   border-radius: 100px;
@@ -78,11 +88,11 @@
   letter-spacing: .06em;
 }
 .board-middle h2 { font-size: 4.7cqw; max-width: 100% }
-.score-grid { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1cqw }
-.score-grid > div {
+.turn-order { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1cqw }
+.turn-order > div {
   text-align: left;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0,1fr) auto; gap: 3px;
   align-items: center;
   border: .3cqw solid;
   border-radius: 1.7cqw;
@@ -92,22 +102,20 @@
   font-weight: 900;
   background: white;
 }
-.score-grid .active { background: #ffe798 }
-.score-grid span { grid-column: 1 / 3; white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
-.score-grid strong { font: 400 3.3cqw var(--display) }
-.score-grid small, .board-hint { font-size: 2.3cqw; color: #50576b }
+.turn-order .active { background: #ffe798 }
+.turn-order span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+
+.turn-order small, .board-hint { font-size: 2.3cqw; color: #50576b }
 .tile-info { display: grid; gap: 1.5cqw; justify-items: center; font-size: 3.3cqw; padding: 3cqw }
 .panel { padding: clamp(18px, 2vw, 30px); gap: 15px }
-.location, .timer { font-weight: 900; font-size: .95rem }
-.location { display: flex; align-items: center; justify-content: center; gap: 4px }
-.timer { background: var(--paper); border: 2px solid; border-radius: 22px; padding: 2px 9px; white-space: nowrap }
+.location { font-weight: 900; font-size: .95rem; display: flex; align-items: center; justify-content: center; gap: 4px }
 .die { margin: 8px auto; height: 96px }
 .die img, .die svg { height: 100%; transform: rotate(9deg) }
 .die.spin { animation: spin .45s both }
 @keyframes spin { from { transform: rotate(-190deg) scale(.55) } }
 .moment {
   animation: flip .38s both;
-  background: var(--soft);
+  background: var(--color);
   padding: 18px;
   border: 2.5px solid;
   border-radius: 18px;
@@ -117,32 +125,11 @@
   from { transform: perspective(650px) rotateX(-65deg) translateY(14px); opacity: .1 }
   to { transform: perspective(650px) rotateX(0) }
 }
-.moment .row b { text-transform: uppercase; font-size: .8rem; letter-spacing: .08em; font-weight: 950 }
+.moment > b { text-transform: uppercase; font-size: .8rem; letter-spacing: .08em; font-weight: 950 }
 blockquote { white-space: pre-wrap; margin: 16px 0; font: 400 clamp(23px, 2.3vw, 33px)/1.12 'Caveat Brush', cursive }
 .moment h2 { font-size: 1.6rem }
 .options { grid-template-columns: 1fr 1fr }
 .options button { font-size: 1rem; font-weight: 900; box-shadow: 0 2px var(--ink) }
-.reactions { grid-template-columns: repeat(4, 1fr) }
-.reactions small { margin-left: 3px; font-size: .8rem }
-.reveal { gap: 8px }
-.recap { width: min(94%, 570px); margin: 0 auto }
-.finish {
-  display: inline-block;
-  transform: rotate(-5deg);
-  font: 400 1.4rem 'Caveat Brush', cursive;
-  line-height: 1.1;
-  padding: 4px 14px;
-  background: var(--gold);
-  border: 2px solid;
-  border-radius: 6px;
-}
-.recap h2 { font-size: clamp(35px, 6vw, 54px); margin-top: 14px }
-.recap .bucket { padding: 16px }
-.ranking { padding: 0 0 12px; border-block: 2px dashed; gap: 0 }
-.ranking li { padding: 10px 0; border-bottom: 1px solid #202d4833 }
-.ranking li:last-child { border: 0; padding-bottom: 0 }
-.ranking li span, .ranking li strong { font: 400 1.15rem var(--display) }
-.award { display: grid; gap: 4px }
 @media (max-width: 850px) and (orientation: portrait), (max-width: 720px) {
   .play { grid-template-columns: 1fr; width: min(96%, 530px); gap: 16px; margin-top: 0 }
   .playing header { padding: 7px 12px 9px }
@@ -150,7 +137,6 @@ blockquote { white-space: pre-wrap; margin: 16px 0; font: 400 clamp(23px, 2.3vw,
   .board { border-radius: 16px; border-width: 3px; box-shadow: 0 4px var(--ink); max-width: 49svh; justify-self: center }
   .tile { border-width: 1px }
   .tile svg { width: 4.9cqw; height: 4.9cqw }
-  .tile span { font-size: 2.15cqw }
   .paper.panel { padding: 13px; gap: 10px }
   .moment { padding: 10px 12px }
   .moment blockquote { margin: 10px 0; font-size: 22px }
@@ -158,11 +144,7 @@ blockquote { white-space: pre-wrap; margin: 16px 0; font: 400 clamp(23px, 2.3vw,
   .panel h2 { font-size: 1.5rem }
   .panel .btn { margin-bottom: 6px }
   .location { font-size: .88rem }
-  .score-grid > div { font-size: 3cqw }
-  .score-grid strong { font-size: 3.5cqw }
-  .score-grid small, .board-hint { font-size: 2.65cqw }
-}
-@container (max-width: 345px) {
-  .tile span { display: none }
-  .tile svg { width: 6.8cqw; height: 6.8cqw }
+  .turn-order > div { font-size: 3cqw }
+  .turn-order small, .board-hint { font-size: 2.6cqw }
+  .tile span { font-size: 2.35cqw }
 }

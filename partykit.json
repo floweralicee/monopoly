@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/partykit/schema.json",
-  "name": "sf-wrapped",
+  "name": "series-m",
   "main": "party/server.ts",
   "compatibilityDate": "2026-12-15",
   "observability": { "enabled": true }

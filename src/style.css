@@ -44,11 +44,11 @@ svg { flex-shrink: 0 }
   opacity: .32;
   mix-blend-mode: multiply;
 }
-.bay { width: 100%; height: min(42vw, 74%); position: absolute; left: 0; bottom: -1px }
+.bay { width: 100%; height: min(42vw, 68%); position: absolute; left: 0; bottom: -1px }
 .cloud, .birds { position: absolute }
 .cloud { fill: #fffdf2; stroke: #78b8d6; stroke-width: 2 }
 .one { width: 17%; top: 16%; left: -4% }
-.two { width: 10%; top: 28%; left: 19% }
+.two { width: 10%; top: 26%; left: 16% }
 .three { width: 21%; top: 20%; right: -4% }
 .four { width: 9%; top: 49%; right: 19% }
 .birds { width: 8%; top: 34%; right: 10% }
@@ -89,6 +89,8 @@ header {
   font-weight: 400;
 }
 .primary { background: var(--gold) }
+.actions .primary { background: var(--red) }
+.actions .primary:hover { background: #ff8068 }
 @media (hover: hover) {
   :is(.mini, .btn, .help):not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 6px var(--ink); background: white }
   .primary:not(:disabled):hover { background: #ffdd68 }
@@ -100,17 +102,17 @@ header {
   flex-direction: column;
   align-items: center;
   position: relative;
-  padding-bottom: 6svh;
+  padding-bottom: 11svh;
   text-align: center;
 }
-.hero h1 { width: min(53vw, 69svh, 680px); animation: bounce-in .55s both }
+.hero h1 { width: min(56vw, 78svh, 730px); animation: bounce-in .55s }
 .logo { display: block; width: 100%; overflow: visible; font-family: var(--display) }
 @keyframes bounce-in {
   0% { opacity: 0; transform: translateY(-12px) scale(.87) rotate(3deg) }
   72% { opacity: 1; transform: scale(1.025) }
   100% { transform: none }
 }
-.hero p { font-size: clamp(19px, 2.65svh, 26px); margin: 6px 0 clamp(22px, 3.9svh, 42px); font-weight: 900; letter-spacing: -.035em }
+.hero p { max-width: min(90vw, 19em); text-wrap: balance; font: 400 clamp(30px, 4.4svh, 46px)/1 'Caveat Brush', cursive; margin: 6px 0 clamp(24px, 3.9svh, 42px); transform: rotate(-2deg) }
 .actions { display: grid; gap: 18px; width: clamp(300px, 25vw, 364px) }
 .actions .btn { min-height: clamp(58px, 7.5svh, 72px); font-size: clamp(23px, 2.95svh, 28px); border-radius: 19px }
 .actions svg { width: 1.05em; height: 1.05em }
@@ -152,48 +154,47 @@ input, textarea { width: 100%; min-width: 0; border: 2px solid; border-radius: 1
 .invite { background: #bfe6fb; border: 2px solid var(--ink); padding: 12px 16px; border-radius: 16px }
 .invite small { display: block; text-transform: uppercase; font-weight: 950; font-size: .72rem; letter-spacing: .07em }
 .invite strong { font: 400 2rem/1 var(--display); letter-spacing: .1em }
-.tokens, .laps, .reactions, .options { display: grid; gap: 9px; grid-template-columns: repeat(6, minmax(0, 1fr)) }
+.tokens, .options { display: grid; gap: 9px; grid-template-columns: repeat(6, minmax(0, 1fr)) }
 .tokens { margin: -4px 0 9px }
-:is(.tokens, .laps, .reactions, .options) button {
+:is(.tokens, .options) button {
   background: white; border-radius: 13px; border: 2px solid; min-height: 46px;
   font-size: 1.55rem; overflow-wrap: anywhere; padding: 4px;
 }
 .tokens button { aspect-ratio: 1 }
 .tokens button:disabled { opacity: .27 }
-:is(.tokens, .laps, .reactions, .options) button:is([aria-pressed=true], :hover:not(:disabled)) {
+:is(.tokens, .options) button:is([aria-pressed=true], :hover:not(:disabled)) {
   background: var(--gold); box-shadow: 0 2px var(--ink); opacity: 1;
 }
 .lobby { width: min(96%, 1000px); margin: 12px auto; display: grid; align-items: start; gap: 24px; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr) }
 .lobby.waiting { display: block; width: min(94%, 470px) }
-.roster ul, .ranking { list-style: none; padding: 0; display: grid; gap: 6px }
-.roster li, .ranking li { display: flex; align-items: center; gap: 8px; min-height: 40px }
-.roster li b, .ranking li b { flex: 1 }
+.roster ul { list-style: none; padding: 0; display: grid; gap: 6px }
+.roster li { display: flex; align-items: center; gap: 8px; min-height: 40px }
+.roster li b { flex: 1 }
 .roster li span { font-size: .84rem; white-space: nowrap }
 .roster .ready { color: #15715c; font-weight: 900 }
 .host-label { margin-left: 8px; font: 400 1.1rem 'Caveat Brush', cursive; color: #904024 }
 .roster li .avatar { font-size: 1.5rem }
 .roster .center { font-size: .9rem }
-.laps { grid-template-columns: repeat(3, 48px) }
-.laps button { font: 400 1.3rem var(--display) }
 .review { margin-top: 8px; padding: 10px; background: var(--soft); border-radius: 12px; font-size: .9rem }
-.Magical { --color: #ffcf41; --soft: #ffe9a4 }
-.Embarrassing { --color: #ff7564; --soft: #ffc6b8 }
-.Normal { --color: #77c1f4; --soft: #bee4ff }
+.gold { --color: #ffcf41; --soft: #ffe9a4 }
+.red { --color: #ff7564; --soft: #ffc6b8 }
+
 .bucket { background: var(--soft); padding: 10px 16px 15px; border-radius: 16px; border: 2px solid }
-.bucket p { font-size: .92rem; margin: 2px 0 8px }
+.bucket label { display: flex; gap: 10px; align-items: center; font-size: .98rem }
+.bucket b { background: var(--color); border: 2px solid; border-radius: 50%; flex: 0 0 30px; text-align: center; font: 400 1.1rem/26px var(--display) }
 .writer > p { margin-top: -8px }
 .field { position: relative; margin-top: 8px }
 textarea { display: block; resize: vertical; padding: 10px 30px 19px 10px; line-height: 1.3 }
 .field span { position: absolute; bottom: 5px; right: 13px; font-size: .72rem; color: #596782; pointer-events: none }
-.field .icon { position: absolute; top: 0; right: 0; min-width: 32px }
+
 @media (max-width: 950px) {
-  .hero h1 { width: min(72vw, 64svh) }
+  .hero h1 { width: min(78vw, 71svh) }
   .bay { height: 46vw }
   .two { left: 10% }
   .four { right: 8% }
   .lobby { grid-template-columns: 1fr; width: min(94%, 530px) }
   .writer { grid-row: 1 }
-  .room-label { display: none }
+  .room-label { font-size: 1.1rem }
 }
 @media (max-width: 620px) {
   .home { min-height: max(100svh, 630px) }
@@ -201,8 +202,8 @@ textarea { display: block; resize: vertical; padding: 10px 30px 19px 10px; line-
   .brand { font-size: 1.27rem; gap: .28em }
   .help { font-size: .83rem; min-height: 40px; padding: 7px 12px; gap: .35em }
   .hero { padding-bottom: 10svh }
-  .hero h1 { width: min(94vw, 54svh) }
-  .hero p { margin: 10px 0 26px; font-size: clamp(18px, 5vw, 23px) }
+  .hero h1 { width: min(100vw, 60svh) }
+  .hero p { margin: 10px 0 26px; font-size: clamp(27px, 7.6vw, 35px) }
   .actions { width: min(79vw, 326px); gap: 15px }
   .actions .btn { min-height: 57px; font-size: 1.35rem; border-radius: 16px }
   .meta { margin-top: 26px; font-size: .9rem }
@@ -227,10 +228,19 @@ textarea { display: block; resize: vertical; padding: 10px 30px 19px 10px; line-
   .room { padding-bottom: 30px }
 }
 @media (max-height: 700px) and (min-width: 621px) {
-  .hero { padding: 0 }
+  .hero { padding-bottom: 7svh }
   .hero h1 { width: min(54vw, 400px) }
-  .bay { height: min(36vw, 62%) }
+  .bay { height: min(36vw, 58%) }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important }
+}
+@media (max-width: 355px) {
+  .room header { gap: 6px; padding-inline: 10px }
+  .room .brand { font-size: 1.1rem }
+  .room .help { padding-inline: 8px; font-size: .78rem }
+  .room-label { font-size: 1rem }
+  .tokens { grid-template-columns: repeat(4, 1fr) }
+  .tokens button { aspect-ratio: auto; min-height: 44px }
+  .field textarea { min-height: 95px }
 }

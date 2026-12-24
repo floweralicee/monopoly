@@ -12,7 +12,7 @@ function randomCode() {
 }
 
 function seatKey(room: string) {
-  const name = `sf-wrapped:${room}`
+  const name = `series-m:${room}`
   let key = localStorage.getItem(name)
   if (!key) {
     key = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('')

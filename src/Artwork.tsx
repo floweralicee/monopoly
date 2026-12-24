@@ -4,40 +4,56 @@ const gold = '#ffcf41'
 const red = '#ff604c'
 
 export function Logo() {
-  return <svg className="logo" viewBox="0 0 630 320" role="img" aria-label="SF Wrapped">
+  return <svg className="logo" viewBox="0 0 700 326" aria-hidden="true"
+    strokeLinejoin="round" strokeLinecap="round">
     <defs>
       <path id="shine" d="M0-24Q4-3 19 0Q4 4 0 24Q-4 4-19 0Q-4-3 0-24Z"/>
-      <g id="letters" textAnchor="middle" letterSpacing="-3">
-        <text x="306" y="146" fontSize="180" textLength="192" lengthAdjust="spacingAndGlyphs">SF</text>
-        <text x="310" y="261" fontSize="149" textLength="554" lengthAdjust="spacingAndGlyphs">Wrapped</text>
+      <g id="letters" letterSpacing="-5">
+        <text x="46" y="280" fontSize="188" textLength="429" lengthAdjust="spacingAndGlyphs">Series</text>
+        <text x="491" y="280" fontSize="203" textLength="154" lengthAdjust="spacingAndGlyphs" fill={gold}>M</text>
       </g>
     </defs>
-    <g transform="rotate(-5 315 170)" strokeLinejoin="round" strokeLinecap="round">
-      <g stroke={ink} strokeWidth="5" fill={gold}>
-        <use href="#shine" transform="translate(131 95) rotate(-9)"/>
-        <use href="#shine" transform="translate(91 126) scale(.48)"/>
-        <use href="#shine" transform="translate(555 119) scale(.78)"/>
-        <use href="#shine" transform="translate(601 224) scale(.57)"/>
-        <path d="m165 58 16 17m4-45 11 32M92 67l-16-9m411 1 18-20m-3 39 22-8" fill="none" strokeWidth="7"/>
+    <g stroke={ink} strokeWidth="5" fill={gold}>
+      <use href="#shine" transform="translate(148 100) rotate(-9) scale(1.1)"/>
+      <use href="#shine" transform="translate(100 125) scale(.5)" fill={paper}/>
+      <use href="#shine" transform="translate(508 58) scale(.7)" fill={paper}/>
+      <use href="#shine" transform="translate(678 227) rotate(9) scale(.85)"/>
+      <use href="#shine" transform="translate(22 200) scale(.68)"/>
+      <path d="m208 81 22 16m4-48 14 28M448 60l16-22m1 43 23-8" fill="none" strokeWidth="8"/>
+      <path d="M294 125Q224 93 196 180M415 112Q469 96 498 153" fill="none" strokeWidth="16"/>
+    </g>
+    <g transform="rotate(-10 350 100)" stroke={ink} strokeWidth="6">
+      <path d="M273 52Q273 42 283 39L327 18Q337 14 349 18L422 41Q433 44 433 57V155L381 191L283 168Q273 167 273 154Z" fill="#ff9170"/>
+      <path d="M381 69L432 48V155L381 191Z" fill="#cc3a36"/>
+      <path d="M273 53Q273 40 288 44L370 62Q383 65 383 78V191L283 168Q273 166 273 154Z" fill={red}/>
+      <g fill={paper} stroke="none">
+        <ellipse cx="329" cy="34" rx="10" ry="5"/>
+        <ellipse cx="378" cy="46" rx="10" ry="5"/>
+        <ellipse cx="419" cy="69" rx="6" ry="8"/>
+        <ellipse cx="407" cy="98" rx="6" ry="8"/>
+        <ellipse cx="395" cy="128" rx="6" ry="8"/>
       </g>
-      <use href="#letters" stroke={ink} strokeWidth="33" y="8"/>
-      <use href="#letters" stroke={paper} strokeWidth="29"/>
-      <use href="#letters" stroke={ink} strokeWidth="14" y="6"/>
-      <use href="#letters" stroke={ink} strokeWidth="13"/>
-      <text x="306" y="146" textAnchor="middle" letterSpacing="-3" fontSize="180" textLength="192" lengthAdjust="spacingAndGlyphs" fill={gold}>SF</text>
-      <text x="310" y="261" textAnchor="middle" letterSpacing="-3" fontSize="149" textLength="554" lengthAdjust="spacingAndGlyphs" fill={red} stroke={ink} strokeWidth="12" paintOrder="stroke">Wrapped</text>
-      <g transform="translate(423 67) rotate(18 37 37)" stroke={ink} strokeWidth="5" fill={paper}>
-        <path d="M2 20 33 3Q37 1 42 3L71 18Q75 20 75 25V54Q75 60 70 62L42 77Q38 79 33 77L5 63Q1 61 1 56Z"/>
-        <path d="M38 38 75 20V55Q75 60 70 62L38 78Z" fill="#aedbf4"/>
-        <path d="M2 20 38 38V76" fill="none"/>
+      <g transform="rotate(9 329 110)">
         <g fill={ink} stroke="none">
-          <ellipse cx="38" cy="20" rx="8" ry="4.5"/>
-          <circle cx="11" cy="35" r="4.4"/><circle cx="27" cy="43" r="4.4"/>
-          <circle cx="11" cy="54" r="4.4"/><circle cx="27" cy="62" r="4.4"/>
-          <circle cx="48" cy="60" r="4.5"/><circle cx="56" cy="49" r="4.5"/><circle cx="65" cy="38" r="4.5"/>
+          <ellipse cx="311" cy="91" rx="6.7" ry="15"/>
+          <ellipse cx="348" cy="91" rx="6.7" ry="15"/>
+          <ellipse cx="300" cy="110" rx="10" ry="5" fill="#ffafa0"/>
+          <ellipse cx="359" cy="110" rx="10" ry="5" fill="#ffafa0"/>
         </g>
+        <path d="M309 114Q329 123 350 112Q347 140 330 140Q316 140 309 114Z" strokeWidth="4" fill={ink}/>
+        <path d="M319 130Q330 122 342 130Q331 146 319 130" fill="#ff9787" stroke="none"/>
       </g>
     </g>
+    <g transform="rotate(-4 350 210)" stroke={ink} fill={paper}>
+      <use href="#letters" strokeWidth="22" y="11" x="1"/>
+      <use href="#letters" strokeWidth="20"/>
+      <use href="#letters" stroke="none"/>
+    </g>
+    {[0,1].map(i => <g key={i} transform={i ? 'translate(524 126) rotate(-7)' : 'translate(200 163) rotate(-4)'}
+      stroke={ink} fill={paper} strokeWidth="5">
+      <path d="M-38 9Q-42-20-18-22Q-6-33 10-25Q32-27 37-6Q44 20 29 20Q22 20 20 13Q21 26 9 26Q-3 26-4 16Q-7 27-18 25Q-27 23-26 12Q-33 21-38 9Z"/>
+      <path d="M-26 12Q-26 3-23-2M-4 16V0M20 13L17-2" fill="none" strokeWidth="4"/>
+    </g>)}
   </svg>
 }
 
