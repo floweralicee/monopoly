@@ -3,7 +3,7 @@ const paper = '#fcf9f0'
 const red = '#ff604c'
 
 export function Logo() {
-  return <svg className="logo" viewBox="36 0 628 308" aria-hidden="true"
+  return <svg className="logo" viewBox="36 0 628 392" aria-hidden="true"
     strokeLinejoin="round" strokeLinecap="round">
     <g stroke={ink} fill="none" strokeLinecap="round">
       <path d="m208 81 22 16m4-48 14 28M448 60l16-22m1 43 23-8" fill="none" strokeWidth="6"/>
@@ -32,8 +32,8 @@ export function Logo() {
       </g>
     </g>
     <g fill={ink} stroke={paper} strokeWidth="9" paintOrder="stroke" letterSpacing="-2" transform="rotate(-3 350 210)">
-      <text x="46" y="280" fontSize="188" textLength="429" lengthAdjust="spacingAndGlyphs">Series</text>
-      <text x="491" y="280" fontSize="203" textLength="154" lengthAdjust="spacingAndGlyphs">M</text>
+      <text x="46" y="269" fontSize="158" textLength="606" lengthAdjust="spacingAndGlyphs">MONOPOLY</text>
+      <text x="46" y="362" fontSize="118" wordSpacing="12" textLength="606" lengthAdjust="spacingAndGlyphs">WITH FRIENDS</text>
     </g>
     {[0,1].map(i => <g key={i} transform={i ? 'translate(524 132) rotate(-7)' : 'translate(200 175) rotate(-4)'}
       stroke={ink} fill={paper} strokeWidth="5">

@@ -67,7 +67,7 @@ header { padding: 16px clamp(20px, 4vw, 64px); width: 100%; font-size: .9375rem 
 }
 button:not(:disabled,.tile,.tile-info,.toast):active, a.btn:active { transform: scale(.98) }
 .hero { display: grid; justify-items: center; text-align: center; gap: 12px }
-.hero h1 { width: min(48vw, 60svh, 520px) }
+.hero h1 { width: min(48vw, 51svh, 480px) }
 .logo { display: block; width: 100%; overflow: visible; font-family: var(--display) }
 .hero p { font-size: clamp(1.125rem, 1.55vw, 1.375rem); text-wrap: balance; color: var(--secondary) }
 .actions { display: flex; gap: 12px; margin-top: 20px }
@@ -139,19 +139,20 @@ textarea { display: block; resize: vertical; padding: 8px 12px 20px; line-height
 @media (max-width: 900px) {
   .lobby { grid-template-columns: 1fr; width: min(92%, 560px) }
   .writer { grid-row: 1 }
-  .hero h1 { width: min(76vw, 52svh, 480px) }
+  .hero h1 { width: min(76vw, 48svh, 460px) }
   .bay { height: min(44vw, 42%) }
   .birds { right: 10%; bottom: min(35vw, 34%) }
 }
 @media (max-width: 600px) {
   header { padding: 8px 16px; font-size: .875rem }
-  .brand { font-size: 1.25rem }
+  .brand { font-size: 1rem; line-height: 1 }
+  .brand span span { display: block; font-size: .8em }
   .brand img { width: 28px }
   .meta { gap: 4px; font-size: .8125rem }
   .meta .lucide { display: none }
   .help { padding: 0; gap: 4px }
   .home { padding-bottom: max(22svh, 140px) }
-  .hero h1 { width: min(80vw, 44svh) }
+  .hero h1 { width: min(80vw, 38svh) }
   .hero p { max-width: 260px }
   .actions { flex-direction: column; width: min(80vw, 312px); margin-top: 16px }
   .bay { width: 108%; left: -4%; height: min(56vw, 32%) }
@@ -169,10 +170,12 @@ textarea { display: block; resize: vertical; padding: 8px 12px 20px; line-height
   .room { padding-bottom: 24px }
 }
 @media (max-width: 600px) and (max-height: 760px) {
+  .home { padding-top: 72px }
   .birds { display: none }
   .bay { height: min(48vw, 24%) }
 }
 @media (max-width: 370px) {
+  .playing .brand img { display: none }
   .tokens { grid-template-columns: repeat(4, 1fr) }
   .field textarea { min-height: 92px }
   .meta, .help { font-size: .75rem }

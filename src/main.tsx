@@ -23,7 +23,9 @@ function Header({ home, code }: { home?: boolean; code?: string }) {
   const [help, setHelp] = useState(false)
   return <header>
     {home ? <div className="meta"><UsersRound/>{rules.minPlayers}–{rules.maxPlayers} players <span>· One phone each</span></div> :
-      <a className="brand" href="/" aria-label="Series M home"><img src="/die.svg" alt=""/>Series M</a>}
+      <a className="brand" href="/" aria-label="MONOPOLY WITH FRIENDS home">
+        <img src="/die.svg" alt=""/><span>MONOPOLY <span>WITH FRIENDS</span></span>
+      </a>}
     {code && <strong className="room-label">{code}</strong>}
     <button className="help" onClick={() => setHelp(true)}><CircleHelp/>How to play</button>
     {help && <Modal close={() => setHelp(false)}>
@@ -47,8 +49,8 @@ function Home({ start }: { start: () => void }) {
     <Scenery/>
     <Header home/>
     <main className="hero">
-      <h1 aria-label="Series M"><Logo/></h1>
-      <p>Customize your own monoploy with friends</p>
+      <h1 aria-label="MONOPOLY WITH FRIENDS"><Logo/></h1>
+      <p>Five stories each. Guess who wrote them.</p>
       <div className="actions">
         <button className="btn primary" onClick={start}>Create game <ArrowRight/></button>
         <button className="btn" onClick={() => setJoin(true)}>Join with code</button>

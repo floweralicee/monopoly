@@ -1,6 +1,6 @@
-# Series M
+# MONOPOLY WITH FRIENDS
 
-*Customize your own monoploy with friends*
+[Play on Vercel](https://series-m.vercel.app)
 
 A party game for 2–8 friends in the same room. Write three good moments and two mishaps from your year. Roll around San Francisco, guess who wrote each card, then hear the real story.
 

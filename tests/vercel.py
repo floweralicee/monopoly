@@ -39,6 +39,8 @@ def wait_for_roll(pages):
 def play(pages):
     host, guest = pages
     host.goto(URL, wait_until="networkidle")
+    expect(host).to_have_title("MONOPOLY WITH FRIENDS")
+    expect(host.get_by_role("heading", name="MONOPOLY WITH FRIENDS", exact=True)).to_be_visible()
     button(host, "Create game").click()
     expect(host.get_by_label("Your name")).to_be_visible()
     code = parse_qs(urlsplit(host.url).query)["room"][0]
