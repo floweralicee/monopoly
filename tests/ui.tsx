@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { JSDOM } from 'jsdom'
 
-test('create from home, write five cards, reload into the same lobby', async t => {
+test('create from home, write three cards, reload into the same lobby', async t => {
   const url = `http://${process.env.TEST_HOST || 'localhost:5173'}/`
   const { window } = new JSDOM('<!doctype html><html><body></body></html>', { url })
   const { document, location, history, localStorage } = window
@@ -19,17 +19,17 @@ test('create from home, write five cards, reload into the same lobby', async t =
   assert.match(location.search, /^\?room=[A-Z]{4}$/)
   await user.type(name, 'Local tester')
   await user.click(screen.getByText('Enter lobby'))
-  await screen.findByText('Your year in five cards')
+  await screen.findByText('Your year in three cards')
   const fields = screen.getAllByRole('textbox')
-  assert.equal(fields.length, 5)
-  for (const [i, text] of ['Got the promotion', 'Funny', 'Proud', 'Cried in a Waymo', '<b>Monday</b>'].entries()) {
+  assert.equal(fields.length, 3)
+  for (const [i, text] of ['Got the promotion', 'Funny', '<b>Monday</b>'].entries()) {
     await user.type(fields[i], text)
   }
   await user.click(screen.getByText('Save my cards'))
-  await screen.findByText('Edit my 5 cards')
+  await screen.findByText('Edit my 3 cards')
   assert.ok((screen.getByText('Start game') as HTMLButtonElement).disabled)
   app.unmount()
   render(<App/>)
-  await user.click(await screen.findByText('Edit my 5 cards'))
+  await user.click(await screen.findByText('Edit my 3 cards'))
   assert.ok(screen.getByDisplayValue('<b>Monday</b>'))
 })

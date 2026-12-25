@@ -26,11 +26,19 @@ export function check(ok: unknown, message = 'That action is no longer available
 }
 
 function ready(g: Game, p: Pick<Player, 'id'>) {
-  return g.cards.filter(c => c.author === p.id).length === prompts.length
+  const cards = g.cards.filter(c => c.author === p.id)
+  return cards.length === prompts.length && cards.every(c => prompts[c.slot]?.[0] === c.deck)
+}
+
+// Older lobbies saved the remaining red prompt in slot 4. Don't put the
+// retired gold prompt in its place or change a deck already in play.
+function draftSlot(c: Moment) {
+  if (c.slot === 4 && c.deck === 'red') return 2
+  return prompts[c.slot]?.[0] === c.deck ? c.slot : null
 }
 
 function submit(g: Game, p: Player, draft: string[]) {
-  check(Array.isArray(draft) && draft.length === prompts.length, 'Write all five cards.')
+  check(Array.isArray(draft) && draft.length === prompts.length, 'Write all three cards.')
   const cards = prompts.map(([deck], slot) => {
     const text = draft[slot]
     check(typeof text === 'string' && text.trim() && text.length <= rules.cardLength,
@@ -172,7 +180,7 @@ export function view(g: Game, key: string, now: number) {
   return {
     now, me: me?.id, host, phase: g.phase, deadline: g.deadline, remaining: g.cards.length,
     players: g.players.map(({ key, ...p }) => ({ ...p, host: key === g.host, ready: !lobby || ready(g, p) })),
-    mine: lobby && me ? g.cards.filter(c => c.author === me.id).map(c => ({ slot: c.slot, text: c.text })) : [],
+    mine: lobby && me ? g.cards.filter(c => c.author === me.id).map(c => ({ slot: draftSlot(c), text: c.text })) : [],
     moderation: lobby && host ? g.cards.map(({ id, deck, text }) => ({ id, deck, text }))
       .sort((a, b) => a.id.localeCompare(b.id)) : [],
     active: g.active, turn: g.turn, landed: g.landed, note: g.note, die: g.die,

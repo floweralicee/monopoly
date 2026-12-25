@@ -7,8 +7,6 @@ export const tokens = ['🍒','🐻','🥑','👻','🌁','🌮','🐸','🦀','
 export const prompts = [
   ['gold', 'The best thing that happened to you this year', 'Got the job. Called my mom from the 38R.'],
   ['gold', 'Something that made you laugh until it hurt', 'My roommate tried to teach our cat to high-five.'],
-  ['gold', "Something you did this year that you're quietly proud of", 'Biked all the way up my hill without walking.'],
-  ['red', 'Your most embarrassing moment of the year', "Waved back at someone who wasn't waving at me."],
   ['red', 'Something that went wrong that you can only laugh about now', 'Booked a flight to Portland. Wrong Portland.'],
 ] as const
 export type Deck = typeof prompts[number][0]

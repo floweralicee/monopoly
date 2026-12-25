@@ -4,7 +4,7 @@ import { act, create, GameError, tick, view } from '../party/game'
 import { rules, tiles, tokens } from '../src/rules'
 
 const host = 'private-seat-0'
-const cards = ['a', 'b', 'c', 'd', 'e']
+const cards = ['a', 'b', 'c']
 
 function lobby(size = 3) {
   const game = create(host, 0)
@@ -40,19 +40,36 @@ test('players, submissions, host moderation and readiness are enforced server-si
   for (const invalid of [[], cards.slice(1), [...cards, 'extra'], [...cards.slice(1), '   '], [...cards.slice(1), 'x'.repeat(141)]]) {
     assert.throws(() => act(g, guest.key, { type: 'submit', cards: invalid }, 3), GameError)
   }
-  assert.equal(g.cards.length, 15)
-  assert.equal(g.cards.filter(c => c.deck === 'gold').length, 9)
+  assert.equal(g.cards.length, 9)
+  assert.equal(g.cards.filter(c => c.deck === 'gold').length, 6)
+  assert.equal(g.cards.filter(c => c.deck === 'red').length, 3)
   const id = g.cards.find(c => c.author === guest.id)!.id
   assert.throws(() => act(g, guest.key, { type: 'delete', id }, 3), GameError)
   act(g, host, { type: 'delete', id }, 3)
   assert.equal(view(g, guest.key, 3).players[1].ready, false)
   assert.throws(() => act(g, host, begin, 4), GameError)
   act(g, host, { type: 'remove', id: guest.id }, 4)
-  assert.equal(g.cards.length, 10)
+  assert.equal(g.cards.length, 6)
   assert.throws(() => act(lobby(1), host, begin, 4), GameError)
   act(g, host, begin, 4)
   assert.equal(g.phase, 'roll')
   assert.throws(() => act(lobby(8), 'extra', { type: 'join', token: tokens[9], name: 'Ninth' }, 1), GameError)
+})
+
+test('an older lobby keeps the right stories for review until the player saves three', () => {
+  const g = lobby(2)
+  const red = g.cards[2]
+  red.slot = 4
+  g.cards.push({ ...red, id: 'old-gold', slot: 2, deck: 'gold', text: 'Retired highlight' },
+    { ...red, id: 'old-red', slot: 3, text: 'Retired mishap' })
+  const state = view(g, host, 3)
+  assert.equal(state.players[0].ready, false)
+  assert.deepEqual(state.mine.filter(c => c.slot !== null).map(c => c.text), cards)
+  assert.equal(state.mine.find(c => c.slot === 2)?.text, 'c')
+  assert.throws(() => act(g, host, { type: 'start' }, 4), GameError)
+  act(g, host, { type: 'submit', cards }, 5)
+  act(g, host, { type: 'start' }, 6)
+  assert.equal(g.cards.length, 6)
 })
 
 test('no seat keys, deck, votes or author ID go out during a guess, including to the host', () => {
@@ -147,7 +164,7 @@ test('fall back across colors and pass when only the roller’s cards remain', (
   last.cards = last.cards.filter(c => c.author === last.players[0].id && c.deck === 'red')
   land(last, 1)
   assert.equal(last.phase, 'result')
-  assert.equal(last.cards.length, 2)
+  assert.equal(last.cards.length, 1)
   tick(last, last.deadline)
   land(last, 1)
   assert.equal(last.card?.deck, 'red')

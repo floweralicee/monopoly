@@ -13,10 +13,8 @@ from playwright.sync_api import expect, sync_playwright
 URL = os.getenv("GAME_URL", "https://monopolywfriends.vercel.app").rstrip("/")
 NAMES = ["Mira", "Jules"]
 STORIES = [
-    ["Saw whales at Baker Beach", "My cat tried karaoke", "Fixed a bike",
-     "Waved at a stranger", "Brought two left shoes"],
-    ["Planted a lemon tree", "Lost a staring contest with a pigeon", "Made sourdough",
-     "Took a meeting on mute", "Forgot the tent poles"],
+    ["Saw whales at Baker Beach", "My cat tried karaoke", "Brought two left shoes"],
+    ["Planted a lemon tree", "Lost a staring contest with a pigeon", "Forgot the tent poles"],
 ]
 AUTHORS = {f'“{story}”': author for author, stories in enumerate(STORIES) for story in stories}
 
@@ -54,20 +52,21 @@ def play(pages):
         print("Joining", NAMES[i], flush=True)
         page.get_by_label("Your name").fill(NAMES[i])
         button(page, "Enter lobby").click()
-        expect(page.locator("textarea")).to_have_count(5)
-        expect(button(page, "Save my cards")).to_be_disabled()
+        expect(page.locator("textarea")).to_have_count(3)
         for j, story in enumerate(STORIES[i]):
+            expect(button(page, "Save my cards")).to_be_disabled()
             page.locator("textarea").nth(j).fill(story)
+        expect(button(page, "Save my cards")).to_be_enabled()
         if i == 1:
             expect(button(host, "Start game")).to_be_disabled()
         button(page, "Save my cards").click()
-        expect(button(page, "Edit my 5 cards")).to_be_visible()
+        expect(button(page, "Edit my 3 cards")).to_be_visible()
     expect(host.get_by_text("2/2 ready")).to_be_visible()
     expect(button(guest, "Start game")).to_have_count(0)
     button(host, "Start game").click()
     for page in pages:
         expect(page.locator(".tile")).to_have_count(20)
-    print("Room, join code, five cards each, readiness and host start passed", flush=True)
+    print("Room, join code, three cards each, readiness and host start passed", flush=True)
 
     seen = set()
     for turn in range(1, 81):

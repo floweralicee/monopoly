@@ -32,7 +32,7 @@ function Header({ home, code }: { home?: boolean; code?: string }) {
       <h2>How to play</h2>
       <ol className="steps">
         <li><b>Bring your people.</b> Share the four-letter room code with {rules.minPlayers - 1}–{rules.maxPlayers - 1} friends.</li>
-        <li><b>Write five true stories.</b> Three good moments and two mishaps from your year. Leave names out.</li>
+        <li><b>Write three true stories.</b> Two good moments and one mishap from your year. Leave names out.</li>
         <li><b>Roll around San Francisco.</b> Gold draws a good story, red draws a bad one. Demo Day starts a new lap. Get stuck in a Waymo and you’ll miss your next turn.</li>
         <li><b>Guess who.</b> Read the card aloud. Everyone except the author makes a private guess on their phone.</li>
         <li><b>Tell the story.</b> The author taps “It’s me” once everyone has guessed. Hear the story, then tap Next. Play until both decks run out. There’s no score.</li>
@@ -50,7 +50,7 @@ function Home({ start }: { start: () => void }) {
     <Header home/>
     <main className="hero">
       <h1 aria-label="MONOPOLY WITH FRIENDS"><Logo/></h1>
-      <p>Five stories each. Guess who wrote them.</p>
+      <p>Three stories each. Guess who wrote them.</p>
       <div className="actions">
         <button className="btn primary" onClick={start}>Create game <ArrowRight/></button>
         <button className="btn" onClick={() => setJoin(true)}>Join with code</button>

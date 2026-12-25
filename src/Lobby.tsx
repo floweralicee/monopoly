@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, Copy, Dice1, Dice2, Dice3, Dice4, Dice5, Pencil, Trash2, X } from 'lucide-react'
+import { ArrowRight, Check, Copy, Dice1, Dice2, Dice3, Pencil, Trash2, X } from 'lucide-react'
 import { prompts, rules, tokens } from './rules'
 import type { Props } from './room'
 
-const faces = [Dice1, Dice2, Dice3, Dice4, Dice5]
+const faces = [Dice1, Dice2, Dice3]
 
 type LobbyProps = Props & { code: string }
 
@@ -55,9 +55,11 @@ function Writer({ state, send, cancel }: Props & { cancel?: () => void }) {
     e.preventDefault()
     send({ type: 'submit', cards: draft })
   }}>
-    <h2>Your year in five cards</h2>
-    <p>Three good moments, two mishaps. Skip names. Share only what friends can read aloud.</p>
-    {state.mine.length > 0 && state.mine.length < prompts.length && <b>A card was removed. Fill in the blank to get ready again.</b>}
+    <h2>Your year in three cards</h2>
+    <p>Two good moments, one mishap. Skip names. Share only what friends can read aloud.</p>
+    {state.mine.some(c => c.slot === null) ?
+      <b>Review your stories. Saving will replace your previous cards with these three.</b> :
+      state.mine.length > 0 && state.mine.length < prompts.length && <b>A card was removed. Fill in the blank to get ready again.</b>}
     {prompts.map(([deck, prompt, example], i) => {
       const Face = faces[i]
       return <section key={i} className={`bucket ${deck}`}>
@@ -110,7 +112,7 @@ export function Lobby({ state, code, send }: LobbyProps) {
       </>}
       {!enough ? <p className="center">{rules.minPlayers - state.players.length} more {rules.minPlayers - state.players.length === 1 ? 'friend' : 'friends'} needed to play.</p> :
         !state.host ? <p className="center">The host starts once everyone’s ready.</p> :
-        !canStart && <p className="center">Everyone needs to save all five cards.</p>}
+        !canStart && <p className="center">Everyone needs to save all three cards.</p>}
     </section>
     {writing && <Writer key={state.mine.map(c => c.slot).join()} state={state} send={a => { send(a); setEditing(false) }}
       cancel={me.ready ? () => setEditing(false) : undefined}/>}

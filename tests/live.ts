@@ -43,10 +43,10 @@ test('four live players and a mid-turn host reconnect', async t => {
     await p.wait(() => true)
     p.send({ type: 'join', token: tokens[i], name: `Friend ${i}` })
     await p.wait(s => !!s.me)
-    p.send({ type: 'submit', cards: Array.from({ length: 5 }, (_, j) => `Story ${i}.${j}`) })
+    p.send({ type: 'submit', cards: Array.from({ length: 3 }, (_, j) => `Story ${i}.${j}`) })
   }))
   const lobby = await a.wait(s => s.players.length === players.length && s.players.every(p => p.ready))
-  assert.equal(lobby.moderation.length, 20)
+  assert.equal(lobby.moderation.length, 12)
   a.send({ type: 'start' })
   // The first roll can land on the Waymo. Keep rolling until there is a card.
   let turn = 1
