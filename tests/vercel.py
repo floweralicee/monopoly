@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
-URL = os.getenv("GAME_URL", "https://series-m.vercel.app").rstrip("/")
+URL = os.getenv("GAME_URL", "https://monopolywfriends.vercel.app").rstrip("/")
 NAMES = ["Mira", "Jules"]
 STORIES = [
     ["Saw whales at Baker Beach", "My cat tried karaoke", "Fixed a bike",

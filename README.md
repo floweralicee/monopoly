@@ -1,6 +1,6 @@
 # MONOPOLY WITH FRIENDS
 
-[Play on Vercel](https://series-m.vercel.app)
+[Play on Vercel](https://monopolywfriends.vercel.app)
 
 A party game for 2–8 friends in the same room. Write three good moments and two mishaps from your year. Roll around San Francisco, guess who wrote each card, then hear the real story.
 
@@ -16,7 +16,7 @@ Use Node 24. Run `npm ci`, then `npm run dev`. Open the **Network** URL printed 
 
 ## Publish
 
-The live game is at [series-m.vercel.app](https://series-m.vercel.app). Use this same URL for every player.
+The live game is at [monopolywfriends.vercel.app](https://monopolywfriends.vercel.app). Use this same URL for every player.
 
 Sign in with `vercel login`. On a new checkout run `vercel link --project series-m --scope floweralicees-projects --yes`. Run `npm run deploy` to publish the client and WebSocket function together. The production project needs a **private** Vercel Blob store connected with OIDC. The linked project already has one. Development uses local storage through PartyKit and never reads the production store.
 

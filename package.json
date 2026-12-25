@@ -10,7 +10,7 @@
     "test:live": "tsx --test --test-force-exit tests/live.ts tests/ui.tsx",
     "deploy": "vercel deploy --prod",
     "test:vercel": "uv run --script tests/vercel.py",
-    "test:vercel:group": "GAME_URL=https://series-m.vercel.app tsx --test --test-force-exit tests/live.ts"
+    "test:vercel:group": "GAME_URL=https://monopolywfriends.vercel.app tsx --test --test-force-exit tests/live.ts"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
