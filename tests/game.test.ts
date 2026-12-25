@@ -8,6 +8,7 @@ function lobby(size = 2) {
   const g = create(host, 0)
   for (let i = 0; i < size; i++) {
     act(g, `private-seat-${i}`, { type: 'join', name: `Player ${i}`, token: tokens[i] }, 1)
+    act(g, `private-seat-${i}`, { type: 'submit', cards: [] }, 2)
   }
   return g
 }
@@ -23,7 +24,18 @@ function land(g: ReturnType<typeof create>, i: number) {
   tick(g, 100)
 }
 
-test('two can start immediately, only the host starts, capacity is eight', () => {
+test('the host waits for each player to save or skip without requiring a story', () => {
+  const g = lobby(1)
+  act(g, 'guest', { type: 'join', name: 'Sam', token: tokens[1] }, 3)
+  assert.equal(view(g, 'guest', 4).players[1].choosingStories, true)
+  assert.throws(() => act(g, host, { type: 'start' }, 5), /save or skip/)
+  act(g, 'guest', { type: 'submit', cards: [] }, 6)
+  assert.equal(view(g, 'guest', 7).players[1].choosingStories, false)
+  act(g, host, { type: 'start' }, 8)
+  assert.equal(g.phase, 'roll')
+})
+
+test('two can start after skipping, only the host starts, capacity is eight', () => {
   const g = lobby()
   assert.throws(() => act(lobby(1), host, { type: 'start' }, 2), GameError)
   assert.throws(() => act(g, g.players[1].key, { type: 'start' }, 2), GameError)

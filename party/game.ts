@@ -2,7 +2,7 @@ import { prices, prompts, rent, rules, tiles, tokens, value, type Action, type D
 
 type Player = {
   key: string; id: string; name: string; token: string
-  position: number; cash: number; out: boolean
+  position: number; cash: number; out: boolean; choosingStories: boolean
 }
 type Story = { id: string; author: string; deck: Deck; slot: number; text: string }
 type Game = {
@@ -35,6 +35,7 @@ function submit(g: Game, p: Player, draft: string[]) {
     if (text.trim()) cards.push({ id: crypto.randomUUID(), author: p.id, deck: prompts[slot][0], slot, text: text.trim() })
   })
   g.cards = [...g.cards.filter(c => c.author !== p.id), ...cards]
+  p.choosingStories = false
 }
 
 function nextTurn(g: Game) {
@@ -122,7 +123,7 @@ function lobby(g: Game, key: string, action: Action) {
     check(!g.players.some(p => p.name.toLowerCase() === name.trim().toLowerCase()), 'That name is taken.')
     check(tokens.includes(token) && !g.players.some(p => p.token === token), 'Pick another token.')
     g.players.push({ key, id: crypto.randomUUID(), name: name.trim(), token,
-      position: 0, cash: rules.cash, out: false })
+      position: 0, cash: rules.cash, out: false, choosingStories: true })
     return
   }
   check(me, 'Join the room first.')
@@ -139,6 +140,7 @@ function lobby(g: Game, key: string, action: Action) {
       return
     case 'start':
       check(g.players.length >= rules.minPlayers, 'Invite another player first.')
+      check(g.players.every(p => !p.choosingStories), 'Wait for everyone to save or skip stories.')
       for (let i = g.players.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1))
         ;[g.players[i], g.players[j]] = [g.players[j], g.players[i]]

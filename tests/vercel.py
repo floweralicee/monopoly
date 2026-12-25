@@ -79,19 +79,23 @@ def play(pages):
         else:
             expect(button(page, "Green")).to_be_disabled()
             button(page, "Purple").click()
-        button(page, "Enter lobby").click()
-        expect(button(page, "Add stories (optional)")).to_be_visible()
-        expect(page.locator("textarea")).to_have_count(0)
-        if i == 0:
+        button(page, "Continue").click()
+        expect(page.get_by_role("heading", name="Optional stories")).to_be_visible()
+        expect(page.locator("textarea")).to_have_count(3)
+        expect(button(page, "Skip stories")).to_be_in_viewport()
+        expect(page.get_by_role("heading", name="Lobby")).to_have_count(0)
+        if i == 1:
+            expect(host.get_by_text("Joining…")).to_be_visible()
             expect(button(host, "Start game")).to_be_disabled()
-            button(host, "Add stories (optional)").click()
-            expect(host.locator("textarea")).to_have_count(3)
-            if STORY:
-                host.locator("textarea").first.fill(STORY)
-                button(host, "Save stories").click()
-                expect(button(host, "Edit stories (1)")).to_be_visible()
-            else:
-                button(host, "Skip stories").click()
+        if i == 0 and STORY:
+            page.locator("textarea").first.fill(STORY)
+            button(page, "Save stories").click()
+            expect(button(page, "Edit stories (1)")).to_be_visible()
+        else:
+            button(page, "Skip stories").click()
+            expect(button(page, "Add stories (optional)")).to_be_visible()
+        expect(page.get_by_role("heading", name="Lobby")).to_be_visible()
+    print("Story step before lobby and host readiness passed", flush=True)
     expect(button(guest, "Start game")).to_have_count(0)
     button(host, "Start game").click()
     for page in pages:

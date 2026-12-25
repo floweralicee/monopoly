@@ -42,9 +42,10 @@ test('four live players and a mid-turn host reconnect', async t => {
   await Promise.all(players.map(async (p, i) => {
     await p.wait(() => true)
     p.send({ type: 'join', token: tokens[i], name: `Friend ${i}` })
-    await p.wait(s => !!s.me)
+    await p.wait(s => s.players.some(player => player.id === s.me && player.choosingStories))
+    p.send({ type: 'submit', cards: [] })
   }))
-  const lobby = await a.wait(s => s.players.length === players.length)
+  const lobby = await a.wait(s => s.players.length === players.length && s.players.every(p => !p.choosingStories))
   assert.equal(lobby.moderation.length, 0)
   a.send({ type: 'start' })
   const states = await Promise.all(players.map(p => p.wait(s => s.phase === 'roll')))

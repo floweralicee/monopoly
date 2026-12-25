@@ -43,12 +43,12 @@ export function Seat({ state, code, send }: LobbyProps) {
           {tokens.map(t => <button type="button" key={t} aria-label={t} title={t} aria-pressed={t === token}
             disabled={taken(t)} onClick={() => setPick(t)}><Piece token={t}/></button>)}
         </div>
-        <button className="btn primary" disabled={!name.trim()}>Enter lobby <ArrowRight/></button>
+        <button className="btn primary" disabled={!name.trim()}>Continue <ArrowRight/></button>
       </form>}
   </main>
 }
 
-function Writer({ state, send, cancel }: Props & { cancel: () => void }) {
+function Writer({ state, send, cancel }: Props & { cancel?: () => void }) {
   const [draft, setDraft] = useState(() =>
     prompts.map((_, i) => state.mine.find(c => c.slot === i)?.text ?? ''))
   return <form className="paper stack writer" onSubmit={e => {
@@ -56,8 +56,11 @@ function Writer({ state, send, cancel }: Props & { cancel: () => void }) {
     send({ type: 'submit', cards: draft })
   }}>
     <h2>Optional stories</h2>
-    <p>Fill in any prompts you like. Each story appears once with your name. Save before the host starts.</p>
-    <button type="button" className="mini" onClick={cancel}>{state.mine.length ? 'Cancel' : 'Skip stories'}</button>
+    <p>Share up to three stories or skip this step. Your friends will see your name with each story.</p>
+    {cancel ? <button type="button" className="mini" onClick={cancel}>Cancel</button> :
+      <button type="button" className="mini" onClick={() => send({ type: 'submit', cards: [] })}>
+        Skip stories <ArrowRight/>
+      </button>}
     {prompts.map(([deck, prompt, example], i) => {
       const Face = faces[i]
       return <section key={i} className={`bucket ${deck}`}>
@@ -70,14 +73,19 @@ function Writer({ state, send, cancel }: Props & { cancel: () => void }) {
         </div>
       </section>
     })}
-    <button className="btn primary"><Check/>{draft.some(x => x.trim()) ? 'Save stories' : state.mine.length ? 'Remove my stories' : 'Done'}</button>
+    <button className="btn primary"><Check/>{draft.some(x => x.trim()) ? 'Save stories' : state.mine.length ? 'Remove my stories' : 'Continue to lobby'}</button>
   </form>
 }
 
 export function Lobby({ state, code, send }: LobbyProps) {
   const [editing, setEditing] = useState(false)
   const enough = state.players.length >= rules.minPlayers
-  useEffect(() => { window.scrollTo(0, 0) }, [editing])
+  const choosing = state.players.find(p => p.id === state.me)?.choosingStories
+  const waiting = state.players.some(p => p.choosingStories)
+  useEffect(() => { window.scrollTo(0, 0) }, [editing, choosing])
+  if (choosing) return <main className="lobby waiting">
+    <Writer state={state} send={send}/>
+  </main>
   return <main className={`lobby ${editing ? '' : 'waiting'}`}>
     <section className="paper stack roster">
       <Invite code={code}/>
@@ -85,13 +93,14 @@ export function Lobby({ state, code, send }: LobbyProps) {
       <ul className={state.host ? 'can-remove' : undefined}>
         {state.players.map(p => <li key={p.id}>
           <Piece token={p.token}/><b>{p.name}{p.id === state.me && ' (you)'}{p.host && <small className="host-label">Host</small>}</b>
-          <span className="ready"><Check/>Ready</span>
+          {p.choosingStories ? <span>Joining…</span> : <span className="ready"><Check/>Ready</span>}
           {state.host && p.id !== state.me && <button className="icon" aria-label={`Remove ${p.name}`}
             onClick={() => { if (confirm(`Remove ${p.name} and their stories?`)) send({ type: 'remove', id: p.id }) }}><X size={18}/></button>}
         </li>)}
       </ul>
-      {state.host && <button className="btn primary" disabled={!enough || editing} onClick={() => send({ type: 'start' })}>Start game <ArrowRight/></button>}
+      {state.host && <button className="btn primary" disabled={!enough || editing || waiting} onClick={() => send({ type: 'start' })}>Start game <ArrowRight/></button>}
       {!enough ? <p className="center">Invite one more friend to play.</p> :
+        waiting ? <p className="center">Waiting for everyone to save or skip stories.</p> :
         !state.host && <p className="center">Waiting for the host to start.</p>}
       {!editing && <button className="mini" onClick={() => setEditing(true)}><Pencil/>{state.mine.length ? `Edit stories (${state.mine.length})` : 'Add stories (optional)'}</button>}
       {state.host && state.moderation.length > 0 && <details>
