@@ -93,21 +93,30 @@
 .die img, .die svg { height: 100%; transform: rotate(9deg) }
 .die.spin { animation: spin .45s var(--ease) }
 @keyframes spin { from { transform: rotate(-160deg) scale(.65) } }
-.moment {
-  animation: flip .36s var(--ease);
-  background: var(--color);
-  padding: 24px;
-  border-radius: 16px;
+.owner { display: flex; align-items: center; font-size: 2.4cqw }
+.owner svg.lucide { stroke: var(--ink); stroke-width: 1.3 }
+.board[data-scene] .pieces, .board[data-scene] .crowded .place { display: none }
+.board[data-scene] .occupied { justify-content: flex-end }
+.board[data-scene] .occupied .place {
+  padding: .1cqw .5cqw;
+  background: #fffef9db;
+  border-radius: .65cqw;
+  font-size: 2.2cqw;
 }
-@keyframes flip {
-  from { transform: perspective(650px) rotateX(-50deg) translateY(8px); opacity: .1 }
-  to { transform: perspective(650px) rotateX(0) }
-}
-.moment > b { font-size: .875rem }
-blockquote { white-space: pre-wrap; margin: 16px 0; font: 400 clamp(24px, 2.4vw, 34px)/1.16 'Caveat Brush', cursive; text-wrap: balance }
-.moment h2 { font-size: 1.25rem }
-.options { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-.options button { background: var(--surface); padding: 8px }
+.portfolio[open] { max-height: 44svh; overflow-y: auto }
+.turn-order .piece { margin-right: 3px }
+
+.deed { background: var(--soft, #e0edf5); padding: 18px; border-radius: 16px; display: grid; gap: 4px }
+.deed small { color: var(--secondary) }
+.deal { display: flex; gap: 8px; align-items: center }
+.deal button { flex: 1; padding-inline: 8px }
+.deal input { flex: 1; padding-block: 8px }
+.memory blockquote { white-space: pre-wrap; font: 400 1.4rem/1.12 'Caveat Brush', cursive; text-wrap: balance }
+.portfolio { text-align: left; font-size: .94rem; border-top: 1px solid var(--line) }
+.portfolio summary { font-weight: 700; padding: 12px 4px }
+.portfolio article { border-top: 1px solid var(--line); padding: 12px 4px }
+.portfolio .deal { margin-top: 8px; font-size: .875rem }
+.portfolio .deal button:first-child { flex-grow: 2 }
 @media (max-width: 850px) and (orientation: portrait), (max-width: 720px) {
   .play { grid-template-columns: minmax(0, 1fr); width: min(95%, 520px); gap: 16px; margin-top: 0 }
   .playing header { padding-block: 4px }
@@ -117,8 +126,6 @@ blockquote { white-space: pre-wrap; margin: 16px 0; font: 400 clamp(24px, 2.4vw,
   .tile { font-size: 2.77cqw }
   .tile svg.lucide { width: 3.95cqw; height: 3.95cqw }
   .panel { padding-inline: 8px; gap: 12px }
-  .moment { padding: 12px 16px }
-  .moment blockquote { margin: 8px 0; font-size: 23px }
   .die { height: 64px; margin-block: 8px }
   .panel h2 { font-size: 1.25rem }
   .location { font-size: .875rem }

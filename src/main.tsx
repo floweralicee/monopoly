@@ -32,10 +32,11 @@ function Header({ home, code }: { home?: boolean; code?: string }) {
       <h2>How to play</h2>
       <ol className="steps">
         <li><b>Bring your people.</b> Share the four-letter room code with {rules.minPlayers - 1}–{rules.maxPlayers - 1} friends.</li>
-        <li><b>Write three true stories.</b> Two good moments and one mishap from your year. Leave names out.</li>
-        <li><b>Roll around San Francisco.</b> Gold draws a good story, red draws a bad one. Demo Day starts a new lap. Get stuck in a Waymo and you’ll miss your next turn.</li>
-        <li><b>Guess who.</b> Read the card aloud. Everyone except the author makes a private guess on their phone.</li>
-        <li><b>Tell the story.</b> The author taps “It’s me” once everyone has guessed. Hear the story, then tap Next. Play until both decks run out. There’s no score.</li>
+        <li><b>Start with ${rules.cash}.</b> Stories are optional. If you add one, everyone sees it with your name during a turn.</li>
+        <li><b>Roll around San Francisco.</b> Buy the neighborhood you land on or end your turn to pass. Collect ${rules.lap} when you pass Demo Day. A Waymo ride costs ${rules.fare}.</li>
+        <li><b>Collect rent.</b> Visitors pay you automatically. Open Properties on your turn to upgrade twice, sell back to the bank, or offer another player cash for a neighborhood.</li>
+        <li><b>Keep cash on hand.</b> If you can’t pay, the bank buys back your cheapest properties first for half their cost including upgrades. If you still owe money, you’re out.</li>
+        <li><b>Win the game.</b> Be the last player in business or have the most cash plus property and upgrade costs after {rules.rounds} rounds. Tied players share the win.</li>
       </ol>
       <button className="btn primary" onClick={() => setHelp(false)}>Got it</button>
     </Modal>}
@@ -50,7 +51,7 @@ function Home({ start }: { start: () => void }) {
     <Header home/>
     <main className="hero">
       <h1 aria-label="MONOPOLY WITH FRIENDS"><Logo/></h1>
-      <p>Three stories each. Guess who wrote them.</p>
+      <p>Buy neighborhoods. Collect rent. Own the city.</p>
       <div className="actions">
         <button className="btn primary" onClick={start}>Create game <ArrowRight/></button>
         <button className="btn" onClick={() => setJoin(true)}>Join with code</button>

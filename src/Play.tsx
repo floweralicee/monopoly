@@ -4,7 +4,8 @@ import {
   Music, Pizza, Rainbow, RotateCcw, Sailboat, Store, Sun, Theater, Trees, TentTree, Waves, X,
 } from 'lucide-react'
 import type { mountBoard } from './board3d'
-import { describe, rules, tiles } from './rules'
+import { Piece } from './Piece'
+import { colors, describe, prices, rent, rules, tiles, value } from './rules'
 import type { Props } from './room'
 
 type State = Props['state']
@@ -65,11 +66,16 @@ function Board({ state: s }: { state: State }) {
     }
   }, [])
 
+  useEffect(() => {
+    scene.current?.place(s.players.flatMap((p, i) => p.out ? [] :
+      [{ token: p.token, active: i === s.active, position: positions[i] }]))
+  }, [interactive, s.players, s.active, steps, s.phase])
+
   return <section className="table" aria-label="SF game board">
     <div className="board-heading">
       <div>
-        <span>Turn {s.turn} · {s.remaining ? `${s.remaining} ${s.remaining === 1 ? 'card' : 'cards'} left` : 'Last card'}</span>
-        <h2>{active.token} {active.id === s.me ? 'Your turn' : `${active.name}’s turn`}</h2>
+        <span>Round {s.round} of {rules.rounds} · ${active.cash} cash</span>
+        <h2><Piece token={active.token}/> {active.id === s.me ? 'Your turn' : `${active.name}’s turn`}</h2>
       </div>
       {interactive && <button className="icon" aria-label="Reset board view" title="Reset board view"
         onClick={() => { scene.current?.reset(); setPeek(undefined) }}><RotateCcw/></button>}
@@ -81,94 +87,141 @@ function Board({ state: s }: { state: State }) {
         {tiles.map(([name, kind], i) => {
           const [x, y] = cell(i)
           const Icon = landmarks.get(name) ?? House
-          const group = s.players.filter((_, j) => positions[j] === i)
-          return <button key={i} aria-label={`${name}: ${describe(kind)}`}
+          const group = s.players.filter((p, j) => !p.out && positions[j] === i)
+          const deed = s.properties[i]
+          const owner = deed && s.players.find(p => p.id === deed.owner)
+          return <button key={i} aria-label={`${name}: ${describe(i, deed?.level)}${owner ? ` · ${owner.name}` : ''}`}
             style={{ gridColumnStart: x + 1, gridRowStart: y + 1 }}
-            className={`tile ${kind} ${group.length ? 'occupied' : ''}`}
+            className={`tile ${kind} ${group.length ? 'occupied' : ''} ${group.length > 2 ? 'crowded' : ''}`}
             onClick={() => setPeek(i === peek ? undefined : i)}>
             {group.length ? <span className="pieces" style={{ gridTemplateColumns: `repeat(${Math.min(4, group.length)}, 1fr)` }}>
               {group.map(p => <span key={p.id} title={p.name} aria-label={`${p.name}: ${name}`}
-                className={`pawn ${p === active ? 'moving' : ''}`}>{p.token}</span>)}
-            </span> : <Icon/>}
+                className={`pawn ${p === active ? 'moving' : ''}`}><Piece token={p.token}/></span>)}
+            </span> : owner ? <span className="owner"><House style={{ color: colors[owner.token], fill: colors[owner.token] }}/>{'★'.repeat(deed!.level)}</span> : <Icon/>}
             <span className="place">{name}</span>
           </button>
         })}
       </div>
       {peek !== undefined && <button className="tile-info paper" onClick={() => setPeek(undefined)}>
-        <X/><strong>{tiles[peek][0]}</strong>{describe(tiles[peek][1])}
+        <X/><strong>{tiles[peek][0]}</strong>
+        {describe(peek, s.properties[peek]?.level)}
+        {s.players.filter((p, i) => !p.out && positions[i] === peek).map(p =>
+          <span key={p.id}><Piece token={p.token}/> {p.name}</span>)}
+        {s.properties[peek] && <span>Owned by {s.players.find(p => p.id === s.properties[peek]?.owner)?.name}</span>}
       </button>}
     </div>
     {interactive && <div className="board-hint"><b>Union Square</b> · Drag to rotate · <span>Pinch</span> to zoom</div>}
   </section>
 }
 
-function Moment({ state: s, send }: Props) {
-  const card = s.card!
-  const author = s.players.find(p => p.id === card.author)
-  const choice = s.players.find(p => p.id === s.guess)
-  const right = s.players.filter(p => s.guesses?.[p.id] === card.author && author)
-  const needed = s.players.length - 1
-  const allIn = s.count === needed
-  const progress = needed === 1 ? (allIn ? 'Guess is in' : 'Waiting for a guess…') : `${s.count} of ${needed} guesses in`
+function Properties({ state: s, send }: Props) {
+  const me = s.players.find(p => p.id === s.me)!
+  const canManage = s.players[s.active] === me && !me.out && !s.offer && s.phase !== 'move'
+  const owned = s.properties.flatMap((deed, i) => deed ? [{ i, ...deed }] : [])
+  owned.sort((a, b) => Number(b.owner === me.id) - Number(a.owner === me.id))
+  return <details className="portfolio">
+    <summary>Properties ({me.owned}) · ${me.worth} net worth</summary>
+    {!owned.length && <p>Land on a neighborhood to buy it.</p>}
+    {owned.map(({ owner, level, i }) => {
+      const mine = owner === me.id
+      const seller = s.players.find(p => p.id === owner)!
+      const price = value(i, level)
+      return <article key={i}>
+        <div className="row"><b>{tiles[i][0]} {'★'.repeat(level)}</b><span><Piece token={seller.token}/> {mine ? 'You' : seller.name}</span></div>
+        <small>Value ${price} · Rent ${rent(i, level)}</small>
+        {canManage && (mine ? <div className="deal">
+          {level < rules.maxLevel && <button className="mini" disabled={me.cash < rules.upgrade}
+            onClick={() => send({ type: 'upgrade', tile: i, turn: s.turn })}>Upgrade ${rules.upgrade} · +$40 rent</button>}
+          <button className="mini" onClick={() => {
+            if (confirm(`Sell ${tiles[i][0]} back to the bank for $${price / 2}?`)) send({ type: 'sell', tile: i, turn: s.turn })
+          }}>Sell ${price / 2}</button>
+        </div> : <form className="deal" onSubmit={e => {
+          e.preventDefault()
+          const amount = Number(new FormData(e.currentTarget).get('price'))
+          send({ type: 'offer', tile: i, amount, turn: s.turn })
+          e.currentTarget.closest('details')!.open = false
+          window.scrollTo(0, 0)
+        }}>
+          <input type="number" inputMode="numeric" required min="1" max={me.cash} name="price"
+            aria-label={`Offer for ${tiles[i][0]}`} placeholder={`$${price}`}/>
+          <button className="mini" disabled={!me.cash}>Make offer</button>
+        </form>)}
+      </article>
+    })}
+  </details>
+}
+
+function Turn({ state: s, send }: Props) {
+  const active = s.players[s.active]
+  const mine = active.id === s.me
+  const { offer, landed, turn } = s
+  if (offer) {
+    const seller = s.players.find(p => p.id === offer.seller)!
+    const id = offer.id
+    return <>
+      <h2>{active.name} offers ${offer.amount} for {tiles[offer.tile][0]}</h2>
+      <p>{seller.name} owns it. Current rent is ${rent(offer.tile, s.properties[offer.tile]!.level)}.</p>
+      {s.me === seller.id ? <div className="deal">
+        <button className="btn primary" onClick={() => send({ type: 'accept', turn, id })}>Accept</button>
+        <button className="btn" onClick={() => send({ type: 'decline', turn, id })}>Decline</button>
+      </div> : mine && <button className="btn" onClick={() => send({ type: 'cancel', turn, id })}>Cancel offer</button>}
+    </>
+  }
+  if (s.phase !== 'land') return <>
+    <div className="location"><MapPin/>{tiles[active.position][0]}</div>
+    {s.note && <p>{s.note}</p>}
+    <div className={`die ${s.phase === 'move' ? 'spin' : ''}`} aria-hidden><Die value={s.die}/></div>
+    {s.phase === 'move' ? <h3>{active.name} rolled a {s.die}</h3> :
+      mine ? <button className="btn primary" onClick={() => send({ type: 'roll', turn })}>Roll the die</button> :
+        <h2>Waiting for {active.name} to roll</h2>}
+  </>
+  const cost = prices[landed]
   return <>
-    <section key={s.phase} className={`moment ${card.deck}`}>
-      <b>{card.deck === 'gold' ? 'Good' : 'Bad'} moment</b>
-      <blockquote>“{card.text}”</blockquote>
-      {author && <h2>{author.token} {author.name}</h2>}
+    <section className={`deed ${tiles[landed][1]}`}>
+      <small>Rolled {s.die}</small>
+      <h2>{tiles[landed][0]}</h2>
+      {s.note && <p>{s.note}</p>}
+      {s.available && <p>Price ${cost} · Rent ${rent(landed, 0)}</p>}
     </section>
-    {author ? <>
-      <h3>Tell us about it.</h3>
-      <p>{right.length ? `${right.map(p => p.name).join(', ')} guessed right` : 'Nobody guessed right'}</p>
-      <button className="btn primary" onClick={() => send({ type: 'next', turn: s.turn })}>Next <ArrowRight/></button>
-    </> : <>
-      {card.yours ? <>
-        <h3>This one’s yours. Watch them guess.</h3>
-        <button className="btn primary" disabled={!allIn} onClick={() => send({ type: 'reveal', turn: s.turn })}>It’s me</button>
-      </> : choice ? <h3>You picked {choice.token} {choice.name}</h3> : <>
-        <h3>Who wrote it?</h3>
-        <div className="options">{s.players.filter(p => p.id !== s.me).map(p =>
-          <button key={p.id} onClick={() => send({ type: 'guess', turn: s.turn, id: p.id })}>
-            {p.token} {p.name}
-          </button>)}</div>
-      </>}
-      <small>{allIn && !card.yours ? 'Waiting for the author to reveal…' : progress}</small>
-    </>}
+    {mine && !active.out ? <div className="deal">
+      {s.available && <button className="btn primary" disabled={active.cash < cost}
+        onClick={() => send({ type: 'buy', turn })}>Buy ${cost}</button>}
+      <button className={`btn ${s.available ? '' : 'primary'}`} onClick={() => send({ type: 'end', turn })}>
+        {s.available ? 'Pass' : 'End turn'}</button>
+    </div> : !active.out && <small>Waiting for {active.name}</small>}
+    {s.story && <div className="memory">
+      <blockquote>“{s.story.text}”</blockquote>
+      <small>— {s.players.find(p => p.id === s.story?.author)?.name}</small>
+    </div>}
   </>
 }
 
 export function Play({ state: s, send }: Props) {
-  const active = s.players[s.active]
-  const mine = active.id === s.me
-  const rolling = s.phase === 'roll'
-  useEffect(() => { window.scrollTo(0, 0) }, [s.turn])
+  useEffect(() => { window.scrollTo(0, 0) }, [s.turn, s.offer?.id])
   return <main className="play">
     <Board state={s}/>
     <section className="panel stack center" aria-live="polite">
-      <div className="location"><MapPin size={18}/>{tiles[s.landed][0]}{s.die > 0 && <span> · Rolled {s.die}</span>}</div>
-      {s.note && <b>{s.note}</b>}
-      {s.card ? <Moment state={s} send={send}/> : <>
-        <div className={`die ${s.phase === 'move' ? 'spin' : ''}`} aria-hidden>
-          <Die value={s.die}/>
-        </div>
-        {rolling ? <>
-          {mine ? <button className="btn primary" onClick={() => send({ type: 'roll', turn: s.turn })}>Roll the die</button> :
-            <h2>Waiting for {active.name} to roll</h2>}
-        </> : <h3>{s.phase === 'move' ? `${active.name} rolled a ${s.die}` : 'Passing the die…'}</h3>}
-      </>}
+      <Turn state={s} send={send}/>
       <div className="turn-order">
-        {s.players.map(p => <div className={p === active ? 'active' : ''} key={p.id}>
-          <span>{p.token} {p.name}</span><small>{p.skip ? <CarTaxiFront aria-label="Skipping next turn"/> : `Lap ${p.laps + 1}`}</small>
+        {s.players.map((p, i) => <div className={i === s.active ? 'active' : ''} key={p.id}>
+          <span><Piece token={p.token}/> {p.id === s.me ? 'You' : p.name}</span><small>{p.out ? 'Out' : `$${p.cash}`}</small>
         </div>)}
       </div>
+      <Properties state={s} send={send}/>
     </section>
   </main>
 }
 
 export function End({ state }: { state: State }) {
+  const standings = [...state.players].sort((a, b) => Number(a.out) - Number(b.out) || b.worth - a.worth)
+  const winners = standings.filter(p => !p.out && p.worth === standings[0].worth)
   return <main className="paper narrow center stack">
-    <h2>That’s the game</h2>
-    <h3>{state.players.map(p => p.token).join(' ')}</h3>
-    <p>Both decks are empty. Thanks for sharing your year.</p>
+    <small>Final standings · Round {state.round}</small>
+    <h2>{winners.map(p => p.name).join(' & ')} {winners.length === 1 ? 'wins!' : 'tie!'}</h2>
+    {standings.map(p => <div className="row" key={p.id}>
+      <b><Piece token={p.token}/> {p.name}</b><span>{p.out ? 'Bankrupt' : `$${p.worth}`}</span>
+    </div>)}
+    <small>Net worth includes cash, property and upgrades.</small>
     <a href="/" className="btn primary">Back home</a>
   </main>
 }

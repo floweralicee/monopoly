@@ -101,9 +101,12 @@ label + input, #pick-token + .tokens { margin-top: -12px }
 .invite { padding-bottom: 20px; border-bottom: 1px solid var(--line) }
 .invite small { display: block }
 .invite strong { font-size: 2rem; line-height: 1.2; letter-spacing: .08em }
-.tokens, .options { display: grid; gap: 8px; grid-template-columns: repeat(6, minmax(0, 1fr)) }
+.tokens, .options { display: grid; gap: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)) }
 .tokens button, .options button { border-radius: 10px; min-height: 48px; overflow-wrap: anywhere; padding: 4px }
-.tokens button { font-size: 1.625rem }
+.piece { height: 1.5em; width: 1.2em; vertical-align: middle }
+.tokens button { display: grid; place-items: center; min-height: 56px }
+.tokens .piece { height: 42px; width: 34px }
+.roster .piece { width: 28px; height: 35px }
 .tokens button:disabled { opacity: .25 }
 .tokens button[aria-pressed=true] { background: var(--paper); box-shadow: inset 0 0 0 2px var(--ink) }
 .lobby {

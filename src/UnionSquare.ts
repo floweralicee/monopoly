@@ -208,3 +208,26 @@ export function buildSquare(scene: T.Scene, centers: T.Vector3[]) {
     })
   }
 }
+
+// Turn a flared profile around the vertical axis like a molded tabletop piece.
+export function makePawn(color: string) {
+  const group = new T.Group()
+  const plastic = new T.MeshStandardMaterial({ color, roughness: .24 })
+  function part(shape: T.BufferGeometry, y = 0, material = plastic) {
+    const piece = new T.Mesh(shape, material)
+    piece.position.y = y
+    piece.castShadow = piece.receiveShadow = true
+    group.add(piece)
+  }
+  const profile = [[0, 0], [.39, 0], [.445, .035], [.45, .10], [.425, .15],
+    [.37, .18], [.32, .24], [.25, .41], [.168, .715], [.15, .82], [0, .82]]
+  part(new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 32))
+  part(new T.CylinderGeometry(.212, .244, .115, 32), .52,
+    new T.MeshStandardMaterial({ color: 0xfff8e6, roughness: .38 }))
+  part(new T.SphereGeometry(.296, 28, 20), .99)
+  const ring = new T.Mesh(new T.TorusGeometry(.478, .035, 6, 36), new T.MeshBasicMaterial({ color: 0x19294b }))
+  ring.rotation.x = -Math.PI / 2
+  ring.position.y = .03
+  group.add(ring)
+  return { group, ring }
+}

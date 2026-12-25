@@ -43,7 +43,7 @@ class Room {
   }
 
   private async update(ws?: WebSocket, action?: Message) {
-    const path = `rooms/${this.code}.json`
+    const path = `properties-v1/${this.code}.json`
     for (let attempt = 0; attempt < 12; attempt++) {
       const due = this.deadline && this.deadline <= Date.now()
       const data = await get(path, {
@@ -90,7 +90,7 @@ class Room {
           })
           etag = saved.etag
         } catch (e) {
-          // Concurrent guesses may land on different instances. Re-read and
+          // Concurrent actions may land on different instances. Re-read and
           // validate this action against the winner before trying again.
           if (e instanceof BlobPreconditionFailedError || (!etag && attempt === 0)) {
             await new Promise(resolve => setTimeout(resolve, 40 + Math.random() * 80))

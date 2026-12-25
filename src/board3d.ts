@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { buildSquare } from './UnionSquare'
+import { buildSquare, makePawn } from './UnionSquare'
+import { colors, rules } from './rules'
 
 const clamp = T.MathUtils.clamp
 const home = { yaw: .105, tilt: .94, zoom: 1 }
@@ -23,6 +24,41 @@ export function mountBoard(root: HTMLDivElement) {
   sun.shadow.bias = -.0003
   scene.add(new T.HemisphereLight(0xfffaff, 0xb0bad9, 1.86), sun)
   const skate = buildSquare(scene, centers)
+  const pieces = new Map<string, ReturnType<typeof makePawn> & {
+    start: T.Vector3; target: T.Vector3; moved: number
+  }>()
+  function place(players: { token: string; position: number; active: boolean }[]) {
+    for (const { group } of pieces.values()) group.visible = false
+    for (const { token, position, active } of players) {
+      const sharing = players.filter(p => p.position === position)
+      const index = sharing.findIndex(p => p.token === token)
+      const count = sharing.length
+      const cols = Math.ceil(Math.sqrt(count))
+      const rows = Math.ceil(count / cols)
+      const row = Math.floor(index / cols)
+      const inRow = Math.min(cols, count - row * cols)
+      const spacing = 1.8 / cols
+      const target = centers[position].clone()
+      target.x += (index % cols - (inRow - 1) / 2) * spacing
+      target.z += (row - (rows - 1) / 2) * spacing
+      let piece = pieces.get(token)
+      if (!piece) {
+        piece = { ...makePawn(colors[token]), start: target, target, moved: 0 }
+        scene.add(piece.group)
+        piece.group.position.copy(target)
+        pieces.set(token, piece)
+      }
+      piece.group.visible = true
+      piece.group.scale.setScalar(count === 1 ? 1.03 : count === 2 ? .86 : count < 5 ? .78 : .54)
+      piece.ring.visible = active
+      if (!target.equals(piece.target)) {
+        piece.start = piece.group.position.clone()
+        piece.target = target
+        piece.moved = performance.now()
+      }
+    }
+    refresh()
+  }
   let { yaw, tilt, zoom } = home
   let dirty = true
   function project() {
@@ -56,6 +92,11 @@ export function mountBoard(root: HTMLDivElement) {
   function draw(now: number) {
     if (dirty || now - last >= 32) {
       if (!reduced.matches) clock += Math.min(now - last, 65) / 1000
+      for (const piece of pieces.values()) {
+        const t = reduced.matches ? 1 : clamp((now - piece.moved) / rules.stepMs, 0, 1)
+        piece.group.position.lerpVectors(piece.start, piece.target, t)
+        if (t < 1 && !piece.start.equals(piece.target)) piece.group.position.y += .32 * Math.sin(t * Math.PI)
+      }
       skate(clock, camera)
       renderer.render(scene, camera)
       last = now
@@ -131,6 +172,7 @@ export function mountBoard(root: HTMLDivElement) {
   root.dataset.scene = 'ready'
   resize()
   return {
+    place,
     reset() {
       yaw = home.yaw
       tilt = home.tilt

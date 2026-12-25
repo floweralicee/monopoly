@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["playwright==1.66.1"]
 # ///
-"""Black-box multiplayer test. Uses only the public site and synthetic cards."""
+"""Black-box multiplayer test. Uses only the public site and synthetic players."""
 import os
 import re
 import time
@@ -12,11 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 URL = os.getenv("GAME_URL", "https://monopolywfriends.vercel.app").rstrip("/")
 NAMES = ["Mira", "Jules"]
-STORIES = [
-    ["Saw whales at Baker Beach", "My cat tried karaoke", "Brought two left shoes"],
-    ["Planted a lemon tree", "Lost a staring contest with a pigeon", "Forgot the tent poles"],
-]
-AUTHORS = {f'“{story}”': author for author, stories in enumerate(STORIES) for story in stories}
+STORY = "Saw whales at Baker Beach" if os.getenv("TEST_STORY") else None
 
 
 def button(page, name):
@@ -60,17 +56,6 @@ def check_board(page):
     print("3D board drag, pinch, reset and tile tap passed", flush=True)
 
 
-def wait_for_roll(pages):
-    # Waymo and Demo Day can resolve without a card, including back-to-back skips.
-    until = time.monotonic() + 30
-    while time.monotonic() < until:
-        for index, page in enumerate(pages):
-            if button(page, "Roll the die").is_visible():
-                return index
-        pages[0].wait_for_timeout(120)
-    raise AssertionError("No player received the next roll")
-
-
 def play(pages):
     host, guest = pages
     host.goto(URL, wait_until="networkidle")
@@ -88,67 +73,84 @@ def play(pages):
     for i, page in enumerate(pages):
         print("Joining", NAMES[i], flush=True)
         page.get_by_label("Your name").fill(NAMES[i])
+        expect(page.locator(".tokens button")).to_have_count(8)
+        if i == 0:
+            button(page, "Green").click()
+        else:
+            expect(button(page, "Green")).to_be_disabled()
+            button(page, "Purple").click()
         button(page, "Enter lobby").click()
-        expect(page.locator("textarea")).to_have_count(3)
-        for j, story in enumerate(STORIES[i]):
-            expect(button(page, "Save my cards")).to_be_disabled()
-            page.locator("textarea").nth(j).fill(story)
-        expect(button(page, "Save my cards")).to_be_enabled()
-        if i == 1:
+        expect(button(page, "Add stories (optional)")).to_be_visible()
+        expect(page.locator("textarea")).to_have_count(0)
+        if i == 0:
             expect(button(host, "Start game")).to_be_disabled()
-        button(page, "Save my cards").click()
-        expect(button(page, "Edit my 3 cards")).to_be_visible()
-    expect(host.get_by_text("2/2 ready")).to_be_visible()
+            button(host, "Add stories (optional)").click()
+            expect(host.locator("textarea")).to_have_count(3)
+            if STORY:
+                host.locator("textarea").first.fill(STORY)
+                button(host, "Save stories").click()
+                expect(button(host, "Edit stories (1)")).to_be_visible()
+            else:
+                button(host, "Skip stories").click()
     expect(button(guest, "Start game")).to_have_count(0)
     button(host, "Start game").click()
     for page in pages:
         expect(page.locator(".tile")).to_have_count(20)
-    print("Room, join code, three cards each, readiness and host start passed", flush=True)
     check_board(guest)
-
-    seen = set()
-    for turn in range(1, 81):
-        roller = wait_for_roll(pages)
-        button(pages[roller], "Roll the die").click()
-        # Wait on the roller's screen, where a stale roll button must disappear.
-        page = pages[roller]
-        expect(button(page, "Roll the die")).to_have_count(0)
-        page.locator(".moment, .panel > b").first.wait_for()
-        if not page.locator(".moment").count():
-            continue
-        story = page.locator("blockquote").inner_text()
-        assert story in AUTHORS and story not in seen, "Unexpected or repeated card"
-        author = AUTHORS[story]
-        assert roller != author, "Roller drew their own story"
-        writer, voter = pages[author], pages[roller]
-        expect(writer.locator("blockquote")).to_have_text(story)
-        expect(button(writer, "It’s me")).to_be_disabled()
-        expect(writer.locator(".options button")).to_have_count(0)
-        expect(voter.locator(".moment h2")).to_have_count(0)
-        expect(voter.locator(".options button")).to_have_count(1)
-        voter.locator(".options button").filter(has_text=NAMES[author]).click()
-        expect(button(writer, "It’s me")).to_be_enabled()
-        if not seen:
-            voter.reload(wait_until="networkidle")
-            expect(voter.locator("blockquote")).to_have_text(story)
-            expect(voter.get_by_text(re.compile("You picked"))).to_contain_text(NAMES[author])
-            print("Mid-turn reload restored the seat and private guess", flush=True)
-        button(writer, "It’s me").click()
-        for p in pages:
-            expect(p.locator(".moment h2")).to_contain_text(NAMES[author])
-            expect(p.get_by_text(f"{NAMES[roller]} guessed right")).to_be_visible()
-            expect(button(p, "Next")).to_be_enabled()
-            assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        seen.add(story)
-        button(pages[len(seen) % 2], "Next").click()
-        for p in pages:
-            expect(p.locator(".moment")).to_have_count(0)
-        if len(seen) == len(AUTHORS):
+    for token in ["Green", "Purple"]:
+        expect(host.locator(".turn-order").get_by_role("img", name=f"{token} pawn")).to_be_visible()
+    bought = traded = False
+    for turn in range(1, 25):
+        until = time.monotonic() + 20
+        while not any(button(p, "Roll the die").is_visible() for p in pages):
+            if host.get_by_text(re.compile("Final standings")).count():
+                break
+            assert time.monotonic() < until, "No player received the next roll"
+            host.wait_for_timeout(100)
+        if host.get_by_text(re.compile("Final standings")).count():
             break
-    assert seen == set(AUTHORS)
+        player = next(p for p in pages if button(p, "Roll the die").is_visible())
+        other = guest if player == host else host
+        if bought and not traded:
+            player.locator(".portfolio summary").click()
+            player.locator(".deal input").first.fill("150")
+            button(player, "Make offer").first.click()
+            button(other, "Accept").click()
+            expect(player.get_by_text(re.compile("bought .* for .150"))).to_be_visible()
+            traded = True
+            print("Cash trade accepted", flush=True)
+        button(player, "Roll the die").click()
+        expect(player.locator(".deed")).to_be_visible()
+        if turn == 1:
+            player.reload(wait_until="networkidle")
+            expect(player.locator(".deed")).to_be_visible()
+            if STORY:
+                expect(player.locator(".memory")).to_contain_text(STORY)
+                expect(other.locator(".memory")).to_contain_text(NAMES[0])
+            print("Started without required stories and recovered a turn on reload", flush=True)
+        if not STORY or turn > 1:
+            expect(player.locator(".memory")).to_have_count(0)
+        assert player.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if "bankrupt" in player.locator(".deed").inner_text():
+            break
+        buy = player.get_by_role("button", name=re.compile(r"^Buy "))
+        if buy.count() and buy.is_enabled() and not bought:
+            buy.click()
+            expect(button(player, "End turn")).to_be_visible()
+            player.locator(".portfolio summary").click()
+            player.get_by_role("button", name=re.compile("^Upgrade ")).first.click()
+            expect(player.locator(".deed")).to_contain_text("upgraded")
+            player.locator(".portfolio summary").click()
+            bought = True
+        player.get_by_role("button", name=re.compile("^(End turn|Pass)$")).click()
+        expect(player.locator(".deed")).to_have_count(0)
+        if turn % 6 == 0:
+            print(f"Completed {turn} turns", flush=True)
     for p in pages:
-        expect(p.get_by_role("heading", name="That’s the game")).to_be_visible()
-    print(f"PASS {URL}: both seats finished all {len(seen)} unique stories in {turn} rolls")
+        expect(p.get_by_text(re.compile("Final standings"))).to_be_visible()
+    assert bought and traded
+    assert host.locator("main h2").inner_text() == guest.locator("main h2").inner_text()
+    print(f"PASS {URL}: both players finished with the same result")
 
 
 if __name__ == "__main__":

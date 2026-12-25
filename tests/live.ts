@@ -43,40 +43,23 @@ test('four live players and a mid-turn host reconnect', async t => {
     await p.wait(() => true)
     p.send({ type: 'join', token: tokens[i], name: `Friend ${i}` })
     await p.wait(s => !!s.me)
-    p.send({ type: 'submit', cards: Array.from({ length: 3 }, (_, j) => `Story ${i}.${j}`) })
   }))
-  const lobby = await a.wait(s => s.players.length === players.length && s.players.every(p => p.ready))
-  assert.equal(lobby.moderation.length, 12)
+  const lobby = await a.wait(s => s.players.length === players.length)
+  assert.equal(lobby.moderation.length, 0)
   a.send({ type: 'start' })
-  // The first roll can land on the Waymo. Keep rolling until there is a card.
-  let turn = 1
-  while (true) {
-    const states = await Promise.all(players.map(p => p.wait(s => s.turn === turn && s.phase === 'roll')))
-    const roller = players[states.findIndex(s => s.me === s.players[s.active].id)]
-    roller.send({ type: 'roll', turn })
-    await players[0].wait(s => s.phase === 'move')
-    if (turn === 1) a.ws.close()
-    const state = await players[1].wait(s => s.turn === turn && ['result', 'guess'].includes(s.phase))
-    assert(!state.card?.author && !state.moderation.length && !state.mine.length)
-    if (turn === 1) {
-      players[0] = seat(false, a.key)
-      assert.equal((await players[0].wait(s => !!s.me)).me, lobby.me)
-    }
-    if (state.phase === 'guess') break
-    // Multiple consecutive skipped turns are possible.
-    turn = (await players[1].wait(s => s.phase === 'roll' && s.turn > turn)).turn
+  const states = await Promise.all(players.map(p => p.wait(s => s.phase === 'roll')))
+  const index = states.findIndex(s => s.me === s.players[s.active].id)
+  players[index].send({ type: 'roll', turn: 1 })
+  await players[0].wait(s => s.phase === 'move')
+  a.ws.close()
+  players[0] = seat(false, a.key)
+  const landing = await players[0].wait(s => s.phase === 'land')
+  assert.equal(landing.me, lobby.me)
+  assert(!landing.story)
+  if (landing.available) {
+    players[index].send({ type: 'buy', turn: 1 })
+    await Promise.all(players.map(p => p.wait(s => !!s.properties[landing.landed])))
   }
-  const views = await Promise.all(players.map(p => p.wait(s => s.phase === 'guess')))
-  const author = views.find(v => v.card?.yours)!.me!
-  for (const [i, v] of views.entries()) {
-    if (v.me !== author) players[i].send({ type: 'guess', turn, id: author })
-  }
-  const writer = players[views.findIndex(v => v.me === author)]
-  await writer.wait(s => s.count === 3)
-  writer.send({ type: 'reveal', turn })
-  const revealed = await players[0].wait(s => s.phase === 'reveal')
-  assert.equal(revealed.card?.author, author)
-  assert(Object.values(revealed.guesses!).every(id => id === author))
-  players[1].send({ type: 'next', turn })
-  await Promise.all(players.map(p => p.wait(s => s.turn === turn + 1)))
+  players[index].send({ type: 'end', turn: 1 })
+  await Promise.all(players.map(p => p.wait(s => s.phase === 'roll' && s.turn === 2)))
 })

@@ -1,3 +1,4 @@
+import { Piece } from './Piece'
 import { useEffect, useState } from 'react'
 import { ArrowRight, Check, Copy, Dice1, Dice2, Dice3, Pencil, Trash2, X } from 'lucide-react'
 import { prompts, rules, tokens } from './rules'
@@ -37,84 +38,73 @@ export function Seat({ state, code, send }: LobbyProps) {
         <label htmlFor="name">Your name</label>
         <input id="name" value={name} maxLength={rules.nameLength} placeholder="Name or nickname"
           autoComplete="nickname" required onChange={e => setName(e.target.value)}/>
-        <span id="pick-token">Pick your token</span>
+        <span id="pick-token">Pick a color</span>
         <div className="tokens" role="group" aria-labelledby="pick-token">
-          {tokens.map(t => <button type="button" key={t} aria-pressed={t === token}
-            disabled={taken(t)} onClick={() => setPick(t)}>{t}</button>)}
+          {tokens.map(t => <button type="button" key={t} aria-label={t} title={t} aria-pressed={t === token}
+            disabled={taken(t)} onClick={() => setPick(t)}><Piece token={t}/></button>)}
         </div>
         <button className="btn primary" disabled={!name.trim()}>Enter lobby <ArrowRight/></button>
       </form>}
   </main>
 }
 
-function Writer({ state, send, cancel }: Props & { cancel?: () => void }) {
+function Writer({ state, send, cancel }: Props & { cancel: () => void }) {
   const [draft, setDraft] = useState(() =>
     prompts.map((_, i) => state.mine.find(c => c.slot === i)?.text ?? ''))
-  const valid = draft.every(text => text.trim())
   return <form className="paper stack writer" onSubmit={e => {
     e.preventDefault()
     send({ type: 'submit', cards: draft })
   }}>
-    <h2>Your year in three cards</h2>
-    <p>Two good moments, one mishap. Skip names. Share only what friends can read aloud.</p>
-    {state.mine.some(c => c.slot === null) ?
-      <b>Review your stories. Saving will replace your previous cards with these three.</b> :
-      state.mine.length > 0 && state.mine.length < prompts.length && <b>A card was removed. Fill in the blank to get ready again.</b>}
+    <h2>Optional stories</h2>
+    <p>Fill in any prompts you like. Each story appears once with your name. Save before the host starts.</p>
+    <button type="button" className="mini" onClick={cancel}>{state.mine.length ? 'Cancel' : 'Skip stories'}</button>
     {prompts.map(([deck, prompt, example], i) => {
       const Face = faces[i]
       return <section key={i} className={`bucket ${deck}`}>
         <label htmlFor={`card-${i}`}><Face aria-hidden/>{prompt}</label>
         <div className="field">
-          <textarea id={`card-${i}`} maxLength={rules.cardLength} rows={2} required
+          <textarea id={`card-${i}`} maxLength={rules.cardLength} rows={2}
             value={draft[i]} placeholder={example}
             onChange={e => setDraft(draft.map((text, j) => i === j ? e.target.value : text))}/>
           <span>{draft[i].length}/{rules.cardLength}</span>
         </div>
       </section>
     })}
-    <button className="btn primary" disabled={!valid}><Check/>Save my cards</button>
-    {cancel && <button type="button" className="text-btn" onClick={cancel}>Cancel</button>}
+    <button className="btn primary"><Check/>{draft.some(x => x.trim()) ? 'Save stories' : state.mine.length ? 'Remove my stories' : 'Done'}</button>
   </form>
 }
 
 export function Lobby({ state, code, send }: LobbyProps) {
   const [editing, setEditing] = useState(false)
-  const me = state.players.find(p => p.id === state.me)!
-  const ready = state.players.filter(p => p.ready).length
   const enough = state.players.length >= rules.minPlayers
-  const canStart = enough && ready === state.players.length && !editing
-  const writing = !me.ready || editing
-  useEffect(() => { window.scrollTo(0, 0) }, [writing])
-  return <main className={`lobby ${writing ? '' : 'waiting'}`}>
+  useEffect(() => { window.scrollTo(0, 0) }, [editing])
+  return <main className={`lobby ${editing ? '' : 'waiting'}`}>
     <section className="paper stack roster">
       <Invite code={code}/>
-      <div className="row"><h2>Lobby</h2><b>{ready}/{state.players.length} ready</b></div>
+      <div className="row"><h2>Lobby</h2><b>{state.players.length}/{rules.maxPlayers} players</b></div>
       <ul className={state.host ? 'can-remove' : undefined}>
         {state.players.map(p => <li key={p.id}>
-          <span className="avatar">{p.token}</span><b>{p.name}{p.id === me.id && ' (you)'}{p.host && <small className="host-label">Host</small>}</b>
-          <span className={p.ready ? 'ready' : ''}>{p.ready ? <><Check/>Ready</> : 'Writing…'}</span>
-          {state.host && p.id !== me.id && <button className="icon" aria-label={`Remove ${p.name}`}
-            onClick={() => { if (confirm(`Remove ${p.name} and their cards?`)) send({ type: 'remove', id: p.id }) }}><X size={18}/></button>}
+          <Piece token={p.token}/><b>{p.name}{p.id === state.me && ' (you)'}{p.host && <small className="host-label">Host</small>}</b>
+          <span className="ready"><Check/>Ready</span>
+          {state.host && p.id !== state.me && <button className="icon" aria-label={`Remove ${p.name}`}
+            onClick={() => { if (confirm(`Remove ${p.name} and their stories?`)) send({ type: 'remove', id: p.id }) }}><X size={18}/></button>}
         </li>)}
       </ul>
-      {me.ready && !editing && <button className="mini" onClick={() => setEditing(true)}><Pencil/>Edit my {state.mine.length} cards</button>}
-      {state.host && <>
-        <details>
-          <summary>Review cards ({state.moderation.length})</summary>
-          {state.moderation.map(c => <div className={`review ${c.deck}`} key={c.id}>
-            <p><b>{c.deck}</b><br/>{c.text}</p>
-            <button className="icon" aria-label="Delete card" onClick={() => {
-              if (confirm('Delete this card? Its writer will need to replace it.')) send({ type: 'delete', id: c.id })
-            }}><Trash2/></button>
-          </div>)}
-        </details>
-        <button className="btn primary" disabled={!canStart} onClick={() => send({ type: 'start' })}>Start game <ArrowRight/></button>
-      </>}
-      {!enough ? <p className="center">{rules.minPlayers - state.players.length} more {rules.minPlayers - state.players.length === 1 ? 'friend' : 'friends'} needed to play.</p> :
-        !state.host ? <p className="center">The host starts once everyone’s ready.</p> :
-        !canStart && <p className="center">Everyone needs to save all three cards.</p>}
+      {state.host && <button className="btn primary" disabled={!enough || editing} onClick={() => send({ type: 'start' })}>Start game <ArrowRight/></button>}
+      {!enough ? <p className="center">Invite one more friend to play.</p> :
+        !state.host && <p className="center">Waiting for the host to start.</p>}
+      {!editing && <button className="mini" onClick={() => setEditing(true)}><Pencil/>{state.mine.length ? `Edit stories (${state.mine.length})` : 'Add stories (optional)'}</button>}
+      {state.host && state.moderation.length > 0 && <details>
+        <summary>Review stories ({state.moderation.length})</summary>
+        {state.moderation.map(c => <div className={`review ${c.deck}`} key={c.id}>
+          <p>{c.text}</p>
+          <button className="icon" aria-label="Delete story" onClick={() => {
+            if (confirm('Remove this story?')) send({ type: 'delete', id: c.id })
+          }}><Trash2/></button>
+        </div>)}
+      </details>}
     </section>
-    {writing && <Writer key={state.mine.map(c => c.slot).join()} state={state} send={a => { send(a); setEditing(false) }}
-      cancel={me.ready ? () => setEditing(false) : undefined}/>}
+    {editing && <Writer key={state.mine.map(c => c.slot).join()} state={state} send={a => { send(a); setEditing(false) }}
+      cancel={() => setEditing(false)}/>}
   </main>
 }

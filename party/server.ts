@@ -25,14 +25,14 @@ export default class RoomServer implements Party.Server {
 
   private async save(game: Game) {
     const wake = Math.min(game.expires, game.deadline || Infinity)
-    await Promise.all([this.room.storage.put('series-m', game), this.room.storage.setAlarm(wake)])
+    await Promise.all([this.room.storage.put('sf-properties-v1', game), this.room.storage.setAlarm(wake)])
     for (const socket of this.room.getConnections<Seat>()) this.send(socket, game)
   }
 
   private async load(now: number) {
-    const game = await this.room.storage.get<Game>('series-m')
+    const game = await this.room.storage.get<Game>('sf-properties-v1')
     if (!game || game.expires > now) return game
-    await this.room.storage.delete('series-m')
+    await this.room.storage.delete('sf-properties-v1')
     for (const socket of this.room.getConnections<Seat>()) {
       if (!socket.state) continue
       socket.setState(null)

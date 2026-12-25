@@ -2,17 +2,18 @@
 
 [Play on Vercel](https://monopolywfriends.vercel.app)
 
-A party game for 2–8 friends in the same room. Write two good moments and one mishap from your year. Roll around San Francisco, guess who wrote each card, then hear the real story.
+A San Francisco property game for 2–8 friends. Buy neighborhoods, collect rent and trade on a rotating 3D board.
 
 ## Play locally
 
 Use Node 24. Run `npm ci`, then `npm run dev`. Open the **Network** URL printed by Vite on every device connected to the same Wi-Fi. Use that URL on the host phone too so the invite link works for friends. Vite proxies game sockets to PartyKit on port 1999.
 
 1. Choose **Create game** and share the link or four-letter code. Each player needs a separate browser profile or device.
-2. Choose a name and emoji and write three cards, each up to 140 characters. The host can review and delete anonymous cards. Their writers must replace them before the game can start.
-3. Once everyone is ready, the host taps **Start game**. Turn order is random. Tap a tile to read its effect. Drag horizontally to rotate the board, vertically to tilt, or pinch to zoom. On desktop use the mouse wheel to zoom or focus a tile and use the arrow keys to rotate and tilt. The round arrow resets your view.
-4. Everyone except the author guesses privately. Once all guesses are in, the author taps **It’s me** and tells the story. Anyone can tap **Next**.
-5. The last story ends the game. There are no scores or winners.
+2. Pick a name and an available pawn color. You are ready immediately. Anyone can add up to three stories before play, or leave them out entirely. Each submitted story appears with the writer’s name during a turn and never requires a response.
+3. The host taps **Start game**. Each player starts with $800. Tap a tile to check its price, rent and owner. Drag horizontally to rotate, vertically to tilt, or pinch to zoom. On desktop use the wheel to zoom or focus a tile and use the arrow keys. The round arrow resets the view.
+4. Roll and buy the neighborhood you land on or pass. Rent goes to the owner automatically. Passing Demo Day pays $100. A Waymo ride costs $40.
+5. Open **Properties** on your turn to upgrade, sell or offer cash for another player’s property. Each $80 upgrade adds $40 rent, up to twice. The seller can accept or decline. The buyer can cancel a pending offer.
+6. When cash runs short, the bank buys back properties at half their cost including upgrades, cheapest first. Players who still cannot pay are out. The last solvent player wins, or the highest net worth wins after 12 rounds. Net worth includes cash and the full purchase and upgrade values. Ties share the win.
 
 ## Publish
 
@@ -23,17 +24,17 @@ Sign in with `vercel login`. On a new checkout run `vercel link --project series
 ## Rules and storage
 
 - [src/rules.ts](src/rules.ts) contains the board, prompts, tokens and limits.
-- [party/game.ts](party/game.ts) validates actions and builds each player's view. The roller never draws their own card. If the requested color has no eligible card, the other color is used. If only the roller's stories remain, the die passes to the next player.
+- [party/game.ts](party/game.ts) validates actions and builds each player's view.
 - [api/ws.ts](api/ws.ts) handles production WebSockets. Each instance watches its active rooms and uses conditional writes to avoid losing simultaneous actions. Rooms stop accepting players and actions 24 hours after creation. Blob storage cleans up expired data separately, at the UTC midnight following a day since the last write.
-- [party/server.ts](party/server.ts) provides the local development equivalent. The server runs independently of the host. Rolls, guesses and reveals are manual, so anyone whose input is needed must reconnect to continue.
-- Reopen the same link in the original browser to recover your seat and submitted cards. The seat key is in local storage. Clearing site data or closing a private session loses access to that seat.
-- Anyone with the code can join an open lobby. Only share it with friends. The host sees submitted card text for review. During guessing the server sends each player only the current card, whether it is theirs, their own choice and the guess count. Author identity and group guesses are sent at reveal.
+- [party/server.ts](party/server.ts) provides the local development equivalent. The server runs independently of the host. The active player needs to reconnect to continue if they leave.
+- Reopen the same link in the original browser to recover your seat. The seat key is in local storage. Clearing site data or closing a private session loses access to that seat.
+- Anyone with the code can join an open lobby. Only share it with friends. The host can review and remove submitted stories before play.
 
 ## Verify
 
-Run `npm run test:vercel` with [uv](https://docs.astral.sh/uv/) and Google Chrome with WebGL 2 enabled. The test uses two isolated mobile-sized browser contexts, creates a fresh production room with six synthetic stories, checks readiness, touch rotation, pinch zoom, view reset, tile taps, private guessing, a mid-game reload, reveal and advancement, and requires both players to finish. The room expires automatically. Set `GAME_URL` to override the site under test.
+Run `npm run test:vercel` with [uv](https://docs.astral.sh/uv/) and Google Chrome with WebGL 2 enabled. Two mobile-sized sessions use different colors, skip stories and play a complete game with touch gestures, a reload, a purchase, an upgrade, a trade and final standings. Set `GAME_URL` to override the site under test or `TEST_STORY=1` to test one optional story.
 
-- `npm run test:vercel:group` connects four sockets to production and checks simultaneous submissions, a host reconnect, private guessing, reveal and the next turn.
-- `npm test` covers every tile, moderation, hidden information, turn permissions, deck fallback, and full games with 2, 3, 4 and 8 players.
+- `npm run test:vercel:group` connects four sockets to production and checks immediate start, host reconnect and turn advancement.
+- `npm test` covers optional stories, colors, permissions, rent, trades, upgrades, bankruptcy and complete games with 2, 3, 4 and 8 players.
 - `npm run test:live` exercises onboarding, seat recovery and four live sockets. Run it while `npm run dev` is running. Set `TEST_HOST` if using a different address from `localhost:5173`.
 - `npm run build` type-checks the project and builds the production client.
