@@ -23,6 +23,43 @@ def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
 
 
+def check_board(page):
+    board = page.locator(".board")
+    expect(board).to_have_attribute("data-scene", "ready")
+    tile = board.locator(".tile").nth(3)
+    initial = tile.bounding_box()
+    box = board.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    session = page.context.new_cdp_session(page)
+
+    def touch(event, *points):
+        session.send("Input.dispatchTouchEvent", {
+            "type": "touch" + event,
+            "touchPoints": [{"x": a, "y": b, "id": i + 1} for i, (a, b) in enumerate(points)],
+        })
+
+    touch("Start", (x, y))
+    for i in range(1, 7):
+        touch("Move", (x + 11 * i, y - 7 * i))
+    touch("End")
+    rotated = tile.bounding_box()
+    assert abs(rotated["x"] - initial["x"]) > 10
+    expect(page.locator(".tile-info")).to_have_count(0)
+    touch("Start", (x - 35, y), (x + 35, y))
+    for radius in range(40, 71, 5):
+        touch("Move", (x - radius, y), (x + radius, y))
+    touch("End")
+    zoomed = tile.bounding_box()
+    assert zoomed["width"] > rotated["width"] * 1.4, (rotated, zoomed)
+    session.detach()
+    button(page, "Reset board view").tap()
+    assert abs(tile.bounding_box()["x"] - initial["x"]) < 1
+    tile.tap()
+    expect(page.locator(".tile-info")).to_contain_text("North Beach")
+    page.locator(".tile-info").tap()
+    print("3D board drag, pinch, reset and tile tap passed", flush=True)
+
+
 def wait_for_roll(pages):
     # Waymo and Demo Day can resolve without a card, including back-to-back skips.
     until = time.monotonic() + 30
@@ -67,6 +104,7 @@ def play(pages):
     for page in pages:
         expect(page.locator(".tile")).to_have_count(20)
     print("Room, join code, three cards each, readiness and host start passed", flush=True)
+    check_board(guest)
 
     seen = set()
     for turn in range(1, 81):
@@ -110,7 +148,7 @@ def play(pages):
     assert seen == set(AUTHORS)
     for p in pages:
         expect(p.get_by_role("heading", name="That’s the game")).to_be_visible()
-    print(f"PASS {URL}: both seats finished all 10 unique stories in {turn} rolls")
+    print(f"PASS {URL}: both seats finished all {len(seen)} unique stories in {turn} rolls")
 
 
 if __name__ == "__main__":

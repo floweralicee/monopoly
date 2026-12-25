@@ -7,86 +7,86 @@
   gap: clamp(24px, 5vw, 72px);
   align-items: center;
 }
+.table { min-width: 0; container-type: inline-size }
+.board-heading { display: flex; align-items: center; justify-content: space-between; padding-inline: 2cqw; gap: 8px }
+.board-heading span, .board-hint { color: var(--secondary); font-size: .875rem }
+.board-heading h2 { font-size: clamp(1.2rem, 5cqw, 1.65rem); overflow-wrap: anywhere }
+.board-heading button { border: 1px solid var(--edge); border-radius: 50% }
+.board-wrap { position: relative }
 .board {
-  container-type: inline-size;
+  aspect-ratio: 1.12;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(6, minmax(0, 1fr));
-  aspect-ratio: 1;
-  width: 100%;
-  border: 1px solid var(--ink);
-  border-radius: 16px;
-  overflow: hidden;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  grid-template-rows: repeat(6,minmax(0,1fr));
   position: relative;
+  overflow: hidden;
+  margin-top: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
+.board canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.flat-square { grid-area: 2 / 2 / 6 / 6; display: grid; align-content: center; text-align: center; font-size: 16cqw }
+.board[data-scene] { display: block; touch-action: none; cursor: grab }
+.board[data-scene]:active { cursor: grabbing }
+.board[data-scene] canvas { filter: drop-shadow(0 1.2cqw .8cqw #37271c24) }
+.board[data-scene] .flat-square { display: none }
 .tile {
-  background: var(--soft, var(--surface));
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: .8cqw;
-  border: .5px solid var(--edge);
+  line-height: 1.03;
+  font-weight: 700;
   font-size: 2.35cqw;
-  line-height: 1.06;
-  padding: .4cqw .6cqw;
+  gap: .6cqw;
+  background: var(--soft, var(--surface));
+  border: .5px solid var(--edge);
+  touch-action: none;
+  transition: none;
 }
-.tile.occupied { justify-content: flex-end; padding-bottom: .8cqw }
-.tile svg.lucide { width: 4.4cqw; height: 4.4cqw }
-.tile:is(:hover, .current) { background: var(--color, #e4e9ef) }
-.tile:is(:focus-visible, .current) { box-shadow: inset 0 0 0 .5cqw var(--ink) }
-.pawn {
+.board[data-scene] .tile {
   position: absolute;
-  top: 0;
-  left: 0;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  line-height: 1;
-  background: var(--surface);
-  pointer-events: none;
-  transition: transform var(--ease);
+  width: 16cqw;
+  height: 13cqw;
+  transform: translate(-50%,-50%) scale(var(--tile-scale));
+  background: none;
+  border: none;
 }
-.pawn.moving { z-index: 1; outline: .4cqw solid }
-.board-middle {
-  grid-area: 2 / 2 / 6 / 6;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 1.6cqw;
-  text-align: center;
-  overflow-wrap: anywhere;
-  padding: 2cqw 3cqw 12cqw;
+.tile > * { pointer-events: none }
+.tile .place { max-width: 15cqw; text-wrap: balance }
+.tile svg.lucide { width: 3.9cqw; height: 3.9cqw; stroke-width: 1.9 }
+.pieces { display: grid; justify-content: center; gap: .32cqw; font-size: 5cqw }
+.pieces:has(:nth-child(3)) { font-size: 3.6cqw }
+.pieces:has(:nth-child(4)) { font-size: 2.8cqw }
+.pawn { background: var(--surface); border-radius: 50%; width: 1.19em; height: 1.19em; display: grid; place-items: center }
+.pawn.moving { outline: .4cqw solid var(--ink); box-shadow: 0 .6cqw 0 var(--ink) }
+.board[data-compact=true] .tile { height: 8cqw }
+.board[data-compact=true] .tile svg, .board[data-compact=true] .occupied .place { display: none }
+.tile-info { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%); display: grid; gap: 6px; justify-items: center; width: 65%; font-size: .95rem; padding: 18px; box-shadow: 0 8px 24px #25375530 }
+.tile-info strong { font-size: 1.15rem }
+.board-hint { text-align: center; font-size: .8125rem; margin-top: 4px }
+@media (pointer: fine) {
+  .board-hint span { font-size: 0 }
+  .board-hint span::before { content: 'Scroll'; font-size: .8125rem }
+  .tile:hover .place { text-decoration: underline }
 }
-.board-middle .bay { height: 28% }
-.board-middle .birds { display: none }
-.board-middle.crowded { gap: .8cqw; padding-bottom: 8cqw }
-.crowded .bay { height: 18% }
-.board-middle h2 { font-size: 4.8cqw; max-width: 100% }
-.turn-order { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4cqw 2cqw }
+.turn-order { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin-top: 8px }
 .turn-order > div {
   text-align: left;
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
   gap: 4px;
   align-items: center;
-  border-radius: 1cqw;
-  padding: .8cqw 1cqw;
+  border-radius: 8px;
+  padding: 6px 8px;
   line-height: 1.2;
-  font-size: 2.85cqw;
+  font-size: .94rem;
 }
 .turn-order .active { background: #202d480c; font-weight: 600 }
 .turn-order span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
-.turn-order small, .board-hint, .turn-label { font-size: 2.5cqw; color: var(--secondary) }
-.turn-order svg.lucide { display: block; width: 3cqw; height: 3cqw }
-.tile-info { display: grid; gap: 1.6cqw; justify-items: center; font-size: 3.4cqw; padding: 3cqw }
+.turn-order small { font-size: .8rem }
+.turn-order svg.lucide { display: block; width: 16px; height: 16px }
 .panel { overflow-wrap: anywhere }
 .location { display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--secondary); font-size: .9375rem }
 .die { margin: 12px auto; height: 88px }
@@ -111,16 +111,16 @@ blockquote { white-space: pre-wrap; margin: 16px 0; font: 400 clamp(24px, 2.4vw,
 @media (max-width: 850px) and (orientation: portrait), (max-width: 720px) {
   .play { grid-template-columns: minmax(0, 1fr); width: min(95%, 520px); gap: 16px; margin-top: 0 }
   .playing header { padding-block: 4px }
-  .board { border-radius: 12px; max-width: 49svh; justify-self: center }
-  .tile svg.lucide { width: 5cqw; height: 5cqw }
+  .table { width: min(100%, 50svh); justify-self: center }
+  .board-heading span, .board-hint { font-size: .75rem }
+  .board { margin-top: 0 }
+  .tile { font-size: 2.77cqw }
+  .tile svg.lucide { width: 3.95cqw; height: 3.95cqw }
   .panel { padding-inline: 8px; gap: 12px }
   .moment { padding: 12px 16px }
   .moment blockquote { margin: 8px 0; font-size: 23px }
   .die { height: 64px; margin-block: 8px }
   .panel h2 { font-size: 1.25rem }
   .location { font-size: .875rem }
-  .turn-order > div { font-size: 3.2cqw }
-  .turn-order small, .board-hint, .turn-label { font-size: 2.8cqw }
-  .tile span { font-size: 2.7cqw }
-  .tile.red span { font-size: 2.55cqw }
+  .turn-order > div { font-size: .85rem }
 }

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, Building2, CarTaxiFront, Church, Dog, Flower2, House, MapPin, Mountain,
-  Music, Pizza, Rainbow, Sailboat, Store, Sun, Theater, Trees, TentTree, Waves, X,
+  Music, Pizza, Rainbow, RotateCcw, Sailboat, Store, Sun, Theater, Trees, TentTree, Waves, X,
 } from 'lucide-react'
-import { Scenery } from './Artwork'
+import type { mountBoard } from './board3d'
 import { describe, rules, tiles } from './rules'
 import type { Props } from './room'
 
@@ -49,52 +49,56 @@ function Board({ state: s }: { state: State }) {
   const positions = s.players.map((p, i) =>
     (p.position + (s.phase === 'move' && i === s.active ? steps : 0)) % tiles.length)
 
-  return <section className="board" aria-label="SF game board">
-    {tiles.map(([name, kind], i) => {
-      const [x, y] = cell(i)
-      const Icon = landmarks.get(name) ?? House
-      const occupied = positions.includes(i)
-      return <button key={i} aria-label={`${name}: ${describe(kind)}`}
-        style={{gridColumn: x + 1, gridRow: y + 1}}
-        className={`tile ${kind} ${occupied ? 'occupied' : ''} ${positions[s.active] === i ? 'current' : ''}`}
-        onClick={() => setPeek(i === peek ? undefined : i)}>
-        {!occupied && <Icon/>}<span>{name}</span>
-      </button>
-    })}
-    {s.players.map((p, i) => {
-      const pos = positions[i]
-      const [x, y] = cell(pos)
-      const group = positions.flatMap((value, index) => value === pos ? [index] : [])
-      const slot = group.indexOf(i)
-      const cols = Math.ceil(Math.sqrt(group.length))
-      const rows = Math.ceil(group.length / cols)
-      // Keep the bottom third clear for the neighborhood name.
-      const size = Math.min(48, 86 / cols, 56 / rows)
-      const row = Math.floor(slot / cols)
-      const rowSize = Math.min(cols, group.length - row * cols)
-      const left = (x * 100 + 50 + (slot % cols - (rowSize - 1) / 2) * (size + 2)) / 6
-      const top = (y * 100 + 34 + (row - (rows - 1) / 2) * (size + 2)) / 6
-      return <div key={p.id} title={p.name} aria-label={`${p.name}: ${tiles[pos][0]}`}
-        className={`pawn ${p === active ? 'moving' : ''}`} style={{
-          transform: `translate(${left}cqw, ${top}cqw) translate(-50%, -50%)`, width: `${size / 6}%`,
-          fontSize: `${size / 10}cqw`, transitionDuration: `${rules.stepMs - 10}ms`,
-        }}>{p.token}</div>
-    })}
-    <div className={`board-middle ${s.players.length > 6 ? 'crowded' : ''}`}>
-      <Scenery/>
-      {peek !== undefined ? <button className="tile-info" onClick={() => setPeek(undefined)}>
-        <X/><h2>{tiles[peek][0]}</h2>{describe(tiles[peek][1])}
-      </button> : <>
-        <div className="turn-label">Turn {s.turn}</div>
+  const board = useRef<HTMLDivElement>(null)
+  const scene = useRef<ReturnType<typeof mountBoard> | null>(null)
+  const [interactive, setInteractive] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    import('./board3d').then(({ mountBoard }) => {
+      if (cancelled || !board.current) return
+      scene.current = mountBoard(board.current)
+      setInteractive(true)
+    }).catch(() => { /* The HTML board remains playable without WebGL. */ })
+    return () => {
+      cancelled = true
+      scene.current?.dispose()
+    }
+  }, [])
+
+  return <section className="table" aria-label="SF game board">
+    <div className="board-heading">
+      <div>
+        <span>Turn {s.turn} · {s.remaining ? `${s.remaining} ${s.remaining === 1 ? 'card' : 'cards'} left` : 'Last card'}</span>
         <h2>{active.token} {active.id === s.me ? 'Your turn' : `${active.name}’s turn`}</h2>
-        <div className="turn-order">
-          {s.players.map(p => <div className={p === active ? 'active' : ''} key={p.id}>
-            <span>{p.token} {p.name}</span><small>{p.skip ? <CarTaxiFront aria-label="Skipping next turn"/> : `Lap ${p.laps + 1}`}</small>
-          </div>)}
-        </div>
-        <span className="board-hint">{s.remaining ? `${s.remaining} ${s.remaining === 1 ? 'card' : 'cards'} left` : 'Last card'}</span>
-      </>}
+      </div>
+      {interactive && <button className="icon" aria-label="Reset board view" title="Reset board view"
+        onClick={() => { scene.current?.reset(); setPeek(undefined) }}><RotateCcw/></button>}
     </div>
+    <div className="board-wrap">
+      <div className="board" ref={board}>
+        <canvas role="img" aria-label="Union Square Christmas tree and skaters on the ice rink"/>
+        <div className="flat-square" aria-hidden="true">🎄<small>Union Square</small></div>
+        {tiles.map(([name, kind], i) => {
+          const [x, y] = cell(i)
+          const Icon = landmarks.get(name) ?? House
+          const group = s.players.filter((_, j) => positions[j] === i)
+          return <button key={i} aria-label={`${name}: ${describe(kind)}`}
+            style={{ gridColumnStart: x + 1, gridRowStart: y + 1 }}
+            className={`tile ${kind} ${group.length ? 'occupied' : ''}`}
+            onClick={() => setPeek(i === peek ? undefined : i)}>
+            {group.length ? <span className="pieces" style={{ gridTemplateColumns: `repeat(${Math.min(4, group.length)}, 1fr)` }}>
+              {group.map(p => <span key={p.id} title={p.name} aria-label={`${p.name}: ${name}`}
+                className={`pawn ${p === active ? 'moving' : ''}`}>{p.token}</span>)}
+            </span> : <Icon/>}
+            <span className="place">{name}</span>
+          </button>
+        })}
+      </div>
+      {peek !== undefined && <button className="tile-info paper" onClick={() => setPeek(undefined)}>
+        <X/><strong>{tiles[peek][0]}</strong>{describe(tiles[peek][1])}
+      </button>}
+    </div>
+    {interactive && <div className="board-hint"><b>Union Square</b> · Drag to rotate · <span>Pinch</span> to zoom</div>}
   </section>
 }
 
@@ -151,6 +155,11 @@ export function Play({ state: s, send }: Props) {
             <h2>Waiting for {active.name} to roll</h2>}
         </> : <h3>{s.phase === 'move' ? `${active.name} rolled a ${s.die}` : 'Passing the die…'}</h3>}
       </>}
+      <div className="turn-order">
+        {s.players.map(p => <div className={p === active ? 'active' : ''} key={p.id}>
+          <span>{p.token} {p.name}</span><small>{p.skip ? <CarTaxiFront aria-label="Skipping next turn"/> : `Lap ${p.laps + 1}`}</small>
+        </div>)}
+      </div>
     </section>
   </main>
 }

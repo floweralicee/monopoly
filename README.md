@@ -10,7 +10,7 @@ Use Node 24. Run `npm ci`, then `npm run dev`. Open the **Network** URL printed 
 
 1. Choose **Create game** and share the link or four-letter code. Each player needs a separate browser profile or device.
 2. Choose a name and emoji and write three cards, each up to 140 characters. The host can review and delete anonymous cards. Their writers must replace them before the game can start.
-3. Once everyone is ready, the host taps **Start game**. Turn order is random. Tap a tile to read its effect.
+3. Once everyone is ready, the host taps **Start game**. Turn order is random. Tap a tile to read its effect. Drag horizontally to rotate the board, vertically to tilt, or pinch to zoom. On desktop use the mouse wheel to zoom or focus a tile and use the arrow keys to rotate and tilt. The round arrow resets your view.
 4. Everyone except the author guesses privately. Once all guesses are in, the author taps **It’s me** and tells the story. Anyone can tap **Next**.
 5. The last story ends the game. There are no scores or winners.
 
@@ -31,7 +31,7 @@ Sign in with `vercel login`. On a new checkout run `vercel link --project series
 
 ## Verify
 
-Run `npm run test:vercel` with [uv](https://docs.astral.sh/uv/) and Google Chrome installed. The test uses two isolated mobile-sized browser contexts, creates a fresh production room with six synthetic stories, checks readiness, private guessing, a mid-game reload, reveal and advancement, and requires both players to finish. The room expires automatically. Set `GAME_URL` to override the site under test.
+Run `npm run test:vercel` with [uv](https://docs.astral.sh/uv/) and Google Chrome with WebGL 2 enabled. The test uses two isolated mobile-sized browser contexts, creates a fresh production room with six synthetic stories, checks readiness, touch rotation, pinch zoom, view reset, tile taps, private guessing, a mid-game reload, reveal and advancement, and requires both players to finish. The room expires automatically. Set `GAME_URL` to override the site under test.
 
 - `npm run test:vercel:group` connects four sockets to production and checks simultaneous submissions, a host reconnect, private guessing, reveal and the next turn.
 - `npm test` covers every tile, moderation, hidden information, turn permissions, deck fallback, and full games with 2, 3, 4 and 8 players.
