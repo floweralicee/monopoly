@@ -8,6 +8,8 @@ type Story = { id: string; author: string; deck: Deck; slot: number; text: strin
 type Game = {
   host: string; expires: number; phase: 'lobby' | 'roll' | 'move' | 'land' | 'done'; deadline: number
   players: Player[]; cards: Story[]; story?: Story
+  bonusStories?: Story[]
+  progress?: Record<string, { index: number; guess?: string }>
   active: number; turn: number; round: number; die: number; landed: number; note: string
   properties: (Property | null)[]
   offer?: { id: string; tile: number; seller: string; amount: number }
@@ -107,9 +109,23 @@ export function tick(g: Game, now: number) {
   if (g.cards.length && !p.out) {
     const matching = g.cards.filter(c => c.deck === kind)
     const pool = matching.length ? matching : g.cards
-    g.story = pool[Math.floor(Math.random() * pool.length)]
-    g.cards.splice(g.cards.indexOf(g.story), 1)
+    const story = pool[Math.floor(Math.random() * pool.length)]
+    g.cards.splice(g.cards.indexOf(story), 1)
+    if (g.players.length >= 3) {
+      g.bonusStories ??= []
+      g.bonusStories.push(story)
+    } else g.story = story
   }
+}
+
+// Each player works through their own queue independently of the turn clock.
+function bonusFor(g: Game, p: Player) {
+  if (p.out || g.players.length < 3 || g.phase === 'done' || g.phase === 'lobby') return
+  const stories = g.bonusStories?.filter(story => story.author !== p.id)
+  const { index = 0, guess } = g.progress?.[p.id] ?? {}
+  const story = stories?.[index]
+  if (!story) return
+  return { story, index, guess, more: index + 1 < stories.length }
 }
 
 function lobby(g: Game, key: string, action: Action) {
@@ -155,6 +171,20 @@ export function act(g: Game, key: string, action: Action, now: number) {
   check(now < g.expires, 'This room expired.')
   if (g.phase === 'lobby') return lobby(g, key, action)
   const me = g.players.find(p => p.key === key)
+  if (action.type === 'guessStory' || action.type === 'dismissStory') {
+    check(me)
+    const bonus = bonusFor(g, me)
+    check(bonus && bonus.story.id === action.storyId)
+    const progress = (g.progress ??= {})
+    if (action.type === 'dismissStory') {
+      progress[me.id] = { index: bonus.index + 1 }
+    } else {
+      check(!bonus.guess && action.author !== me.id && g.players.some(p => p.id === action.author))
+      progress[me.id] = { index: bonus.index, guess: action.author }
+      if (action.author === bonus.story.author) me.cash += rules.storyBonus
+    }
+    return
+  }
   const active = g.players[g.active]
   check(me && !me.out && (g.phase === 'roll' || g.phase === 'land') && !active.out)
   check('turn' in action && action.turn === g.turn)
@@ -232,6 +262,7 @@ export function view(g: Game, key: string, now: number) {
   const lobby = g.phase === 'lobby'
   const host = key === g.host
   check(me || lobby, 'This game has already started. Rejoin on your original device.')
+  const bonus = me && bonusFor(g, me)
   return {
     now, me: me?.id, host, phase: g.phase, deadline: g.deadline,
     players: g.players.map(({ key, ...p }) => {
@@ -243,6 +274,10 @@ export function view(g: Game, key: string, now: number) {
       .sort((a, b) => a.id.localeCompare(b.id)) : [],
     active: g.active, turn: g.turn, round: g.round, landed: g.landed, note: g.note, die: g.die,
     story: g.story && { author: g.story.author, text: g.story.text },
+    bonus: bonus && {
+      id: bonus.story.id, text: bonus.story.text, more: bonus.more,
+      result: bonus.guess ? { correct: bonus.guess === bonus.story.author, author: bonus.story.author } : undefined,
+    },
     properties: g.properties, offer: g.offer, available: g.available,
   }
 }

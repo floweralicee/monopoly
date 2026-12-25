@@ -108,10 +108,22 @@
 
 .deed { background: var(--soft, #e0edf5); padding: 18px; border-radius: 16px; display: grid; gap: 4px }
 .deed small { color: var(--secondary) }
+.deed-prices { display: grid; grid-template-columns: 1fr 1fr; margin: 8px 0; font-size: .95rem; align-items: center }
+.deed-prices span + span { border-left: 1px solid var(--edge) }
+.deed-prices b { display: block; font-size: 1.5rem; line-height: 1.2; font-weight: 800 }
+.market-rent { font-size: .8125rem; line-height: 1.4; font-weight: 500 }
+.deed .market-rent { color: var(--ink) }
+.tile-info { max-height: 96%; overflow-y: auto }
 .deal { display: flex; gap: 8px; align-items: center }
 .deal button { flex: 1; padding-inline: 8px }
 .deal input { flex: 1; padding-block: 8px }
-.memory blockquote { white-space: pre-wrap; font: 400 1.4rem/1.12 'Caveat Brush', cursive; text-wrap: balance }
+.story-bonus { background: #e4eff4; border-radius: 16px; padding: 2px 14px 14px; font-size: .9rem }
+.story-bonus .row b { display: flex; gap: 6px; align-items: center }
+.story-bonus .row button { padding: 0; gap: 4px }
+.story-bonus p, .bonus-result { margin-top: 8px }
+.bonus-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px }
+.bonus-choices button { flex: 1 1 auto; padding: 4px 8px; gap: 4px; background: var(--surface) }
+.memory blockquote, .story-bonus blockquote { white-space: pre-wrap; font: 400 1.4rem/1.12 'Caveat Brush', cursive; text-wrap: balance }
 .portfolio { text-align: left; font-size: .94rem; border-top: 1px solid var(--line) }
 .portfolio summary { font-weight: 700; padding: 12px 4px }
 .portfolio article { border-top: 1px solid var(--line); padding: 12px 4px }
@@ -130,4 +142,20 @@
   .panel h2 { font-size: 1.25rem }
   .location { font-size: .875rem }
   .turn-order > div { font-size: .85rem }
+  .deed { padding: 12px; gap: 2px }
+  .deed-prices { margin: 4px 0 }
+  .play:has(.story-bonus) { gap: 10px }
+  .panel:has(.story-bonus) { gap: 8px }
+  .panel:has(.story-bonus) .deed {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 2px 10px;
+    padding: 9px;
+  }
+  .deed p, .deed .market-rent, .deed-prices { width: 100% }
+  .panel:has(.story-bonus) .deed-prices b { display: inline; margin-left: 3px; font-size: 1.15rem }
+  .panel:has(.story-bonus) .die { margin-block: 2px }
+  .story-bonus { padding-block: 0 10px }
 }

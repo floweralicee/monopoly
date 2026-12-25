@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, Building2, CarTaxiFront, Church, Dog, Flower2, House, MapPin, Mountain,
-  Music, Pizza, Rainbow, RotateCcw, Sailboat, Store, Sun, Theater, Trees, TentTree, Waves, X,
+  Music, Pizza, Rainbow, RotateCcw, Sailboat, Sparkles, Store, Sun, Theater, Trees, TentTree, Waves, X,
 } from 'lucide-react'
 import type { mountBoard } from './board3d'
 import { Piece } from './Piece'
@@ -33,6 +33,14 @@ function cell(i: number) {
   if (i <= 10) return [0, 10 - i]
   if (i <= 15) return [i - 10, 0]
   return [5, i - 15]
+}
+
+function MarketRent({ tile }: { tile: number }) {
+  const [name, , monthly] = tiles[tile]
+  if (!monthly) return null
+  return <small className="market-rent">
+    {name === 'Golden Gate Park' ? 'Nearby 1BR' : 'Local 1BR'} · ${monthly.toLocaleString('en-US')}/mo · Dec 2026
+  </small>
 }
 
 function Board({ state: s }: { state: State }) {
@@ -105,6 +113,7 @@ function Board({ state: s }: { state: State }) {
       {peek !== undefined && <button className="tile-info paper" onClick={() => setPeek(undefined)}>
         <X/><strong>{tiles[peek][0]}</strong>
         {describe(peek, s.properties[peek]?.level)}
+        <MarketRent tile={peek}/>
         {s.players.filter((p, i) => !p.out && positions[i] === peek).map(p =>
           <span key={p.id}><Piece token={p.token}/> {p.name}</span>)}
         {s.properties[peek] && <span>Owned by {s.players.find(p => p.id === s.properties[peek]?.owner)?.name}</span>}
@@ -131,7 +140,7 @@ function Properties({ state: s, send }: Props) {
         <small>Value ${price} · Rent ${rent(i, level)}</small>
         {canManage && (mine ? <div className="deal">
           {level < rules.maxLevel && <button className="mini" disabled={me.cash < rules.upgrade}
-            onClick={() => send({ type: 'upgrade', tile: i, turn: s.turn })}>Upgrade ${rules.upgrade} · +$40 rent</button>}
+            onClick={() => send({ type: 'upgrade', tile: i, turn: s.turn })}>Upgrade ${rules.upgrade} · +${rent(i, level + 1) - rent(i, level)} rent</button>}
           <button className="mini" onClick={() => {
             if (confirm(`Sell ${tiles[i][0]} back to the bank for $${price / 2}?`)) send({ type: 'sell', tile: i, turn: s.turn })
           }}>Sell ${price / 2}</button>
@@ -181,7 +190,13 @@ function Turn({ state: s, send }: Props) {
       <small>Rolled {s.die}</small>
       <h2>{tiles[landed][0]}</h2>
       {s.note && <p>{s.note}</p>}
-      {s.available && <p>Price ${cost} · Rent ${rent(landed, 0)}</p>}
+      {s.available && <>
+        <div className="deed-prices">
+          <span>Price <b>${cost}</b></span>
+          <span>Rent <b>${rent(landed, 0)}</b></span>
+        </div>
+        <MarketRent tile={landed}/>
+      </>}
     </section>
     {mine && !active.out ? <div className="deal">
       {s.available && <button className="btn primary" disabled={active.cash < cost}
@@ -196,12 +211,41 @@ function Turn({ state: s, send }: Props) {
   </>
 }
 
+function StoryBonus({ state: s, send }: Props) {
+  const bonus = s.bonus
+  if (!bonus) return null
+  const { id, result } = bonus
+  const author = result && s.players.find(p => p.id === result.author)
+  return <aside className="story-bonus" aria-label="Story bonus">
+    <div className="row">
+      <b><Sparkles/> Story bonus · ${rules.storyBonus}</b>
+      <button className="text-btn" onClick={() => send({ type: 'dismissStory', storyId: id })}>
+        {result ? (bonus.more ? 'Next story' : 'Done') : 'Skip'} <ArrowRight/>
+      </button>
+    </div>
+    <blockquote>“{bonus.text}”</blockquote>
+    {result && author ? <div className="bonus-result">
+      <Piece token={author.token}/> {author.name} wrote it. <b>{result.correct ? `+$${rules.storyBonus} for you!` : 'No bonus this time.'}</b>
+    </div> : <>
+      <p>Who wrote it?</p>
+      <div className="bonus-choices">
+        {s.players.filter(p => p.id !== s.me).map(p =>
+          <button className="mini" key={p.id} aria-label={p.name}
+            onClick={() => send({ type: 'guessStory', storyId: id, author: p.id })}>
+            <Piece token={p.token}/>{p.name}
+          </button>)}
+      </div>
+    </>}
+  </aside>
+}
+
 export function Play({ state: s, send }: Props) {
   useEffect(() => { window.scrollTo(0, 0) }, [s.turn, s.offer?.id])
   return <main className="play">
     <Board state={s}/>
     <section className="panel stack center" aria-live="polite">
       <Turn state={s} send={send}/>
+      <StoryBonus state={s} send={send}/>
       <div className="turn-order">
         {s.players.map((p, i) => <div className={i === s.active ? 'active' : ''} key={p.id}>
           <span><Piece token={p.token}/> {p.id === s.me ? 'You' : p.name}</span><small>{p.out ? 'Out' : `$${p.cash}`}</small>

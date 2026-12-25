@@ -52,6 +52,8 @@ def check_board(page):
     assert abs(tile.bounding_box()["x"] - initial["x"]) < 1
     tile.tap()
     expect(page.locator(".tile-info")).to_contain_text("North Beach")
+    expect(page.locator(".tile-info")).to_contain_text("$192 · Rent $57")
+    expect(page.locator(".tile-info")).to_contain_text("$4,597/mo")
     page.locator(".tile-info").tap()
     print("3D board drag, pinch, reset and tile tap passed", flush=True)
 
@@ -139,11 +141,19 @@ def play(pages):
             break
         buy = player.get_by_role("button", name=re.compile(r"^Buy "))
         if buy.count() and buy.is_enabled() and not bought:
+            monthly = int(re.search(r"\$([0-9,]+)/mo", player.locator(".deed .market-rent").inner_text())[1].replace(",", ""))
+            base = (monthly + 40) // 80
+            price = 2 * ((monthly + 24) // 48)
+            expect(buy).to_have_text(f"Buy ${price}")
+            expect(player.locator(".deed-prices b")).to_have_text([f"${price}", f"${base}"])
             buy.click()
             expect(button(player, "End turn")).to_be_visible()
             player.locator(".portfolio summary").click()
-            player.get_by_role("button", name=re.compile("^Upgrade ")).first.click()
-            expect(player.locator(".deed")).to_contain_text("upgraded")
+            upgrade = player.get_by_role("button", name=re.compile("^Upgrade ")).first
+            bonus = (base * 3 + 2) // 4
+            expect(upgrade).to_contain_text(f"+${bonus} rent")
+            upgrade.click()
+            expect(player.locator(".deed")).to_contain_text(f"Rent is now ${base + bonus}")
             player.locator(".portfolio summary").click()
             bought = True
         player.get_by_role("button", name=re.compile("^(End turn|Pass)$")).click()

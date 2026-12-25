@@ -119,6 +119,28 @@ test('all spaces resolve, crossing Demo Day pays, Waymo charges, passing is free
   assert.equal(g.players[0].cash, rules.cash + rules.lap)
 })
 
+test('each SF rent matches its monthly benchmark and the actual payment at every level', () => {
+  assert.equal(rent(2, 0), 27) // Tenderloin
+  assert.equal(rent(13, 0), 66) // Marina
+  assert.equal(tiles[17][2], 4020) // Park-adjacent neighborhoods
+  for (const [i, [, kind, monthly]] of tiles.entries()) {
+    assert.equal(monthly > 0, kind === 'red' || kind === 'gold')
+    assert.equal(prices[i], 2 * Math.round(monthly / 48))
+    const base = Math.round(monthly / 80)
+    for (let level = 0; level <= rules.maxLevel; level++) {
+      const cost = base + level * Math.round(base * .75)
+      assert.equal(rent(i, level), cost)
+      if (!monthly) continue
+      const g = start()
+      const [payer, owner] = g.players
+      g.properties[i] = { owner: owner.id, level }
+      land(g, i)
+      assert.equal(payer.cash, rules.cash - cost)
+      assert.equal(owner.cash, rules.cash + cost)
+    }
+  }
+})
+
 test('upgrades add rent, transfers balance, bank sale returns half cost', () => {
   const g = start()
   const [a, b] = g.players
@@ -175,7 +197,7 @@ test('sell cheapest holdings first, eliminate only on shortfall, last survivor w
   land(g, 6)
   assert(a.out)
   assert.equal(a.cash, 0)
-  assert.equal(b.cash, rules.cash + 90)
+  assert.equal(b.cash, rules.cash + (prices[1] + prices[2]) / 2 - rules.fare)
   tick(g, g.deadline)
   assert.equal(g.phase, 'done')
 })
@@ -193,3 +215,65 @@ for (const size of [2, 3, 4, 8]) {
     assert.equal(g.phase, 'done')
   })
 }
+
+test('three players can earn one private bonus per story without blocking real turns', () => {
+  const g = lobby(3)
+  act(g, host, { type: 'submit', cards: ['A whale', 'A sailboat'] }, 2)
+  act(g, host, { type: 'start' }, 3)
+  const writer = g.players.find(p => p.key === host)!
+  const [a, b] = g.players.filter(p => p !== writer)
+  land(g, 1)
+  assert(!view(g, host, 4).bonus)
+  const state = view(g, a.key, 4)
+  assert(!state.story)
+  assert(!state.bonus!.result)
+  assert(!('author' in state.bonus!))
+  const storyId = state.bonus!.id
+  const guess = { type: 'guessStory', storyId, author: writer.id } as const
+  assert.throws(() => act(g, host, { ...guess, author: a.id }, 4), GameError)
+  assert.throws(() => act(g, a.key, { ...guess, author: a.id }, 4), GameError)
+  assert.throws(() => act(g, a.key, { ...guess, author: 'invalid' }, 4), GameError)
+  act(g, g.players[0].key, { type: 'buy', turn: 1 }, 5)
+  act(g, g.players[0].key, { type: 'end', turn: 1 }, 6)
+  assert.equal(g.turn, 2)
+  land(g, 2)
+  assert(view(g, a.key, 7).bonus!.more)
+  const cash = a.cash
+  const worth = view(g, a.key, 7).players.find(p => p.id === a.id)!.worth
+  act(g, a.key, guess, 8)
+  assert.equal(a.cash, cash + rules.storyBonus)
+  const restored = view(JSON.parse(JSON.stringify(g)), a.key, 9)
+  assert.deepEqual(restored.bonus?.result, { author: writer.id, correct: true })
+  assert.equal(restored.players.find(p => p.id === a.id)!.worth, worth + rules.storyBonus)
+  assert.throws(() => act(g, a.key, guess, 10), GameError)
+  assert(!view(g, b.key, 10).bonus!.result)
+  const before = b.cash
+  act(g, b.key, { ...guess, author: a.id }, 11)
+  assert.equal(b.cash, before)
+  assert.deepEqual(view(g, b.key, 11).bonus?.result, { author: writer.id, correct: false })
+  assert.throws(() => act(g, b.key, guess, 11), GameError)
+  act(g, a.key, { type: 'dismissStory', storyId }, 12)
+  const next = view(g, a.key, 13).bonus!.id
+  assert.notEqual(storyId, next)
+  act(g, a.key, { type: 'dismissStory', storyId: next }, 14)
+  assert(!view(g, a.key, 15).bonus)
+  assert.throws(() => act(g, a.key, { ...guess, storyId: next }, 16), GameError)
+  assert.equal(g.phase, 'land')
+  assert.equal(g.turn, 2)
+})
+
+test('two players see the author without a bonus, and eliminated players cannot earn', () => {
+  for (const count of [2, 3]) {
+    const g = lobby(count)
+    act(g, host, { type: 'submit', cards: ['A whale'] }, 2)
+    act(g, host, { type: 'start' }, 3)
+    const storyId = g.cards[0].id
+    land(g, 3)
+    const guest = g.players.find(p => p.key !== host)!
+    if (count === 3) guest.out = true
+    const state = view(g, guest.key, 4)
+    assert(!state.bonus)
+    assert.equal(!!state.story, count === 2)
+    assert.throws(() => act(g, guest.key, { type: 'guessStory', storyId, author: state.players.find(p => p.host)!.id }, 4), GameError)
+  }
+})

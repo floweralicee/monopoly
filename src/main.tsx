@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, CircleHelp, UsersRound, X } from 'lucide-react'
 import { Logo, Scenery } from './Artwork'
 import { Lobby, Seat } from './Lobby'
 import { Play, End } from './Play'
-import { rules } from './rules'
+import { rentScale, rules } from './rules'
 import { useRoom } from './room'
 
 function Modal({ close, children }: { close: () => void; children: ReactNode }) {
@@ -32,9 +32,10 @@ function Header({ home, code }: { home?: boolean; code?: string }) {
       <h2>How to play</h2>
       <ol className="steps">
         <li><b>Bring your people.</b> Share the four-letter room code with {rules.minPlayers - 1}–{rules.maxPlayers - 1} friends.</li>
-        <li><b>Start with ${rules.cash}.</b> Stories are optional. If you add one, everyone sees it with your name during a turn.</li>
+        <li><b>Start with ${rules.cash}.</b> Add up to three stories or skip. With two players, stories show the writer’s name.</li>
+        <li><b>Earn a story bonus.</b> With 3+ players, guess who wrote a story for ${rules.storyBonus}. You get one guess per story. Wrong answers cost nothing. You can ignore the bonus and keep playing.</li>
         <li><b>Roll around San Francisco.</b> Buy the neighborhood you land on or end your turn to pass. Collect ${rules.lap} when you pass Demo Day. A Waymo ride costs ${rules.fare}.</li>
-        <li><b>Collect rent.</b> Visitors pay you automatically. Open Properties on your turn to upgrade twice, sell back to the bank, or offer another player cash for a neighborhood.</li>
+        <li><b>Collect rent.</b> Visitors pay you automatically. Every ${rentScale} in monthly one-bedroom rent translates to $1 of base rent, rounded to the nearest dollar. Open Properties on your turn to upgrade twice, sell back to the bank, or offer another player cash for a neighborhood.</li>
         <li><b>Keep cash on hand.</b> If you can’t pay, the bank buys back your cheapest properties first for half their cost including upgrades. If you still owe money, you’re out.</li>
         <li><b>Win the game.</b> Be the last player in business or have the most cash plus property and upgrade costs after {rules.rounds} rounds. Tied players share the win.</li>
       </ol>

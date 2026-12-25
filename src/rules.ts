@@ -1,4 +1,5 @@
 export const rules = {
+  storyBonus: 20,
   cash: 800, rounds: 12, lap: 100, fare: 40, upgrade: 80, maxLevel: 2,
   minPlayers: 2, maxPlayers: 8, nameLength: 18, cardLength: 140, die: 6,
   stepMs: 180, dieMs: 450, resultMs: 3500, lifetime: 24 * 60 * 60 * 1000,
@@ -16,21 +17,42 @@ export const prompts = [
 ] as const
 export type Deck = typeof prompts[number][0]
 
+// Monthly one-bedroom asking rents, December 2026. See README for sources.
+// For the two large districts, average the inner, central and outer areas.
+const sunset = [3945, 4026, 3800] as const
+const richmond = [4095, 3995, 4150] as const
+const mean = (values: readonly number[]) => Math.round(values.reduce((a, b) => a + b, 0) / values.length)
 export const tiles = [
-  ['Demo Day', 'go'], ['Hayes Valley', 'gold'], ['The Tenderloin', 'red'],
-  ['North Beach', 'gold'], ['SoMa', 'red'], ['Stuck in a Waymo', 'waymo'],
-  ['Pacific Heights', 'gold'], ['The Mission', 'red'], ['The Castro', 'gold'],
-  ['Haight-Ashbury', 'gold'], ['Noe Valley', 'gold'], ['Dogpatch', 'red'],
-  ['Chinatown', 'gold'], ['The Marina', 'red'], ['Nob Hill', 'gold'],
-  ['The Presidio', 'gold'], ['The Sunset', 'red'], ['Golden Gate Park', 'gold'],
-  ['Bernal Heights', 'gold'], ['The Richmond', 'red'],
+  ['Demo Day', 'go', 0],
+  ['Hayes Valley', 'gold', 4412],
+  ['The Tenderloin', 'red', 2185],
+  ['North Beach', 'gold', 4597],
+  ['SoMa', 'red', 4329],
+  ['Stuck in a Waymo', 'waymo', 0],
+  ['Pacific Heights', 'gold', 4240],
+  ['The Mission', 'red', 4095],
+  ['The Castro', 'gold', 4497],
+  ['Haight-Ashbury', 'gold', 4145],
+  ['Noe Valley', 'gold', 4203],
+  ['Dogpatch', 'red', 4793],
+  ['Chinatown', 'gold', 2515],
+  ['The Marina', 'red', 5250],
+  ['Nob Hill', 'gold', 4195],
+  ['The Presidio', 'gold', 4225],
+  ['The Sunset', 'red', mean(sunset)],
+  ['Golden Gate Park', 'gold', mean([sunset[0], richmond[0]])],
+  ['Bernal Heights', 'gold', 3402],
+  ['The Richmond', 'red', mean(richmond)],
 ] as const
 
-// Order matches the route around the square. Zero marks a public space.
-export const prices = [0, 160, 100, 180, 140, 0, 220, 160, 180, 160, 200, 120, 140, 200, 220, 180, 100, 200, 140, 120]
+// Preserve the original ~30% rent-to-price ratio. Round prices to even
+// dollars so selling a property to the bank for half never creates cents.
+export const rentScale = 80
+export const prices = tiles.map(([, , monthly]) => 2 * Math.round(monthly / rentScale / .30 / 2))
 export type Property = { owner: string; level: number }
 export function rent(i: number, level: number) {
-  return Math.round(prices[i] / 20) * 6 + level * 40
+  const base = Math.round(tiles[i][2] / rentScale)
+  return base + level * Math.round(base * .75)
 }
 export function value(i: number, level: number) {
   return prices[i] + level * rules.upgrade
@@ -46,6 +68,8 @@ export type Action =
   | { type: 'submit'; cards: string[] }
   | { type: 'remove' | 'delete'; id: string }
   | { type: 'start' }
+  | { type: 'guessStory'; storyId: string; author: string }
+  | { type: 'dismissStory'; storyId: string }
   | { type: 'roll' | 'buy' | 'end'; turn: number }
   | { type: 'upgrade' | 'sell'; turn: number; tile: number }
   | { type: 'offer'; turn: number; tile: number; amount: number }

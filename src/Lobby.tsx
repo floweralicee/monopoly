@@ -56,7 +56,7 @@ function Writer({ state, send, cancel }: Props & { cancel?: () => void }) {
     send({ type: 'submit', cards: draft })
   }}>
     <h2>Optional stories</h2>
-    <p>Share up to three stories or skip this step. Your friends will see your name with each story.</p>
+    <p>Share up to three stories or skip this step. With 3+ players, friends can guess who wrote it for a cash bonus. With two, your name appears right away.</p>
     {cancel ? <button type="button" className="mini" onClick={cancel}>Cancel</button> :
       <button type="button" className="mini" onClick={() => send({ type: 'submit', cards: [] })}>
         Skip stories <ArrowRight/>
